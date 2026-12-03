@@ -2,16 +2,23 @@
 % Please edit documentation in R/plotSimulationsAndData.R
 \name{plot.experiments}
 \alias{plot.experiments}
-\title{plot function for experiments}
+\title{Plot function for experiments}
 \usage{
-\method{plot}{experiments}(x, y, ...)
+\method{plot}{experiments}(x, y, func.names = NULL, verbose = getOption("uqsa.verbose", FALSE), ...)
 }
 \arguments{
 \item{x}{experiment setup (a list)}
 
 \item{y}{simulation results (a list)}
 
-\item{...}{forwarded to the more specific plot function \link[errors:plot.errors]{errors::plot.errors}}
+\item{func.names}{restrict the shown output functions to these
+named outputs}
+
+\item{verbose}{prints additional information about name matching
+between experiments and simulations}
+
+\item{...}{forwarded to the more specific plot function
+\link[errors:plot.errors]{plot.errors}}
 }
 \value{
 plot object
@@ -29,3 +36,4 @@ p0 <- values(m$Parameter)
 y <- s(p0)
 plot(ex,y)
 }
+\keyword{internal}

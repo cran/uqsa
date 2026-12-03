@@ -2,7 +2,7 @@
 % Please edit documentation in R/print.R
 \name{print.mcmcVariable}
 \alias{print.mcmcVariable}
-\title{print information about the mcmc variable}
+\title{Prints information about the mcmc variable}
 \usage{
 \method{print}{mcmcVariable}(x, ...)
 }
@@ -30,3 +30,4 @@ s <- simfi(ex,o)
 p <- mcmc_init(1.0,values(m$Parameter),s,dprior=dprior)
 print(p)
 }
+\keyword{internal}

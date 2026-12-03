@@ -1,8 +1,9 @@
-#' Makes a Probability Density Estimate (from a sample)
+#' Makes a Probability Density Estimator from a Sample
 #'
 #' Given a sample (from some probability distribution) this function
 #' makes a Copula fit to the source distribution using the VineCopula
-#' package.
+#' package. This Copula can be used with the prior distribution
+#' functions [rCopulaPrior] and [dCopulaPrior].
 #'
 #' @importFrom VineCopula RVineStructureSelect
 #' @export
@@ -45,7 +46,7 @@ fitCopula <- function(X){
 		ls <- minx-eps
 		us <- maxx+eps
 		U[,i] <- X[I,i]
-		if (requireNamespace("ks")){
+		if (requireNamespace("ks",quietly=TRUE)){
 			Z[,i] = ks::kcde(X[,i], xmin=ls, xmax=us, eval.points = X[I,i])$estimate
 			Y[,i] = ks::kde(X[,i], xmin=ls, xmax=us, eval.points = X[I,i])$estimate
 		} else {

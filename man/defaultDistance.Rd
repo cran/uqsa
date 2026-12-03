@@ -2,7 +2,7 @@
 % Please edit documentation in R/runModel.R
 \name{defaultDistance}
 \alias{defaultDistance}
-\title{default distance function for one experiment}
+\title{Default distance function for one experiment}
 \usage{
 defaultDistance(funcSim, dataVAL, dataERR = max(dataVAL))
 }
@@ -43,3 +43,4 @@ simulation results).
 \examples{
 d <- defaultDistance(seq(7),seq(7)+rnorm(7,0,0.1),rep(0.1,7))
 }
+\keyword{internal}

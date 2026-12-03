@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmc.R
 \name{high_level_metropolis}
 \alias{high_level_metropolis}
-\title{High Level Metropolis function}
+\title{Determines a likely Metropolis setup based on the information in the model}
 \usage{
 high_level_metropolis(
   m,
@@ -10,6 +10,7 @@ high_level_metropolis(
   ex = experiments(m, o),
   x = values(m$Parameter),
   beta = 1,
+  comm = 0,
   verbose = getOption("uqsa.verbose", interactive())
 )
 }
@@ -25,6 +26,11 @@ have the right attributes.}
 
 \item{beta}{for parallel tempering, the log-likelihood will have a
 factor of \code{beta} applied to it}
+
+\item{comm}{if provided the returned algorithm will use MPI; \code{comm}
+is an MPI comm object (usually an integer), with additional
+attributes (rank, size) specifying MPI_COMM_RANK and
+MPI_COMM_SIZE.}
 
 \item{verbose}{prints extra messages when TRUE}
 }
@@ -57,6 +63,6 @@ likelihood and prior), as well as Fisher Information functions.
       ylab="log-likelihood"
     )
   } else {
-    smallSample <- rwm(rwm \%@\% "init",N/4,1e-6)
+    smallSample <- rwm(rwm \%@\% "init",floor(N/5),1e-6)
   }
 }

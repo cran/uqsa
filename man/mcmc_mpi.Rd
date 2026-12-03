@@ -2,13 +2,15 @@
 % Please edit documentation in R/mcmc.R
 \name{mcmc_mpi}
 \alias{mcmc_mpi}
-\title{The MPI version of the mcmc function}
+\title{Creates the MPI version of an MCMC sampler}
 \usage{
 mcmc_mpi(
   update,
   comm,
   swapDelay = 0,
-  swapFunc = pbdMPI_bcast_reduce_temperatures
+  swapFunc = pbdMPI_bcast_reduce_temperatures,
+  initial.value = NULL,
+  verbose = getOption("uqsa.verbose", FALSE)
 )
 }
 \arguments{
@@ -22,6 +24,10 @@ iterations \link{deprecated}}
 
 \item{swapFunc}{can be a custom function that does the MPI
 communication and decides whether or nopt to swap temperatures}
+
+\item{initial.value}{default starting position for Markov chains}
+
+\item{verbose}{when FALSE, nothing will be printed (except errors and warnings).}
 }
 \value{
 an mcmc closure m(parMCMC,N,eps) that implicitly uses the

@@ -1,4 +1,4 @@
-#' This function reduces the sample to its effective size
+#' Reduces the sample to its effective size
 #'
 #' When plotting, we want to show only a few representative
 #' lines or points derived from a sample. This function will determine
@@ -20,9 +20,9 @@
 #' @return a smaller version of S
 small <- function(S,L=attr(S,"logLikelihood"),verbose=getOption("uqsa.verbose",default=interactive())){
 	if (is.numeric(L)){
-		ACF <- acf(L,plot=verbose)$acf
+		ACF <- acf(L,plot=verbose,lag.max=NROW(S))$acf
 	} else {
-		ACF <- rowMeans(apply(S,2,\(s) acf(s,plot=FALSE)$acf))
+		ACF <- rowMeans(apply(S,2,\(s) acf(s,plot=FALSE,lag.max=NROW(S))$acf))
 	}
 	tau <- ceiling(sum(ACF[ACF>exp(-2)]))
 	if (verbose) cli::cli_alert_info("auto-correlation: {tau}")
@@ -33,12 +33,14 @@ small <- function(S,L=attr(S,"logLikelihood"),verbose=getOption("uqsa.verbose",d
 	return(S)
 }
 
-#' This function can be used to specify default values
+#' Specifies default values, as fallback
 #'
 #' When attributes are missing, the `base::attr()` function returns
 #' NULL. In those cases this function can be used to find an
 #' alternative value in one expression:
 #' `attr(x,"dim") %otherwise% length(x)`
+#'
+#' @keywords internal
 #' @param a value to check for NULL
 #' @param b value to substitute
 #' @return a, or b if a is NULL
@@ -58,7 +60,26 @@ small <- function(S,L=attr(S,"logLikelihood"),verbose=getOption("uqsa.verbose",d
 	}
 }
 
-#' Determine a prefix from a character vector str of similar contents
+fix_mpi_comm <- function(comm=0, verbose=getOption("uqsa.verbose",FALSE)){
+	if (is.null(comm) || !is.numeric(comm) || length(comm)!=1) comm <- 0
+	if (requireNamespace("pbdMPI",quietly=TRUE)){
+		if (is.null(attr(comm,'rank'))) {
+			attr(comm,"rank") <- pbdMPI::comm.rank(comm)
+			if (isTRUE(verbose)) cli::cli_alert_info("MPI comm lacked a rank attribute, assigned {attr(comm,'rank')}")
+		}
+		if (is.null(attr(comm,'size'))) {
+			attr(comm,"size") <- pbdMPI::comm.size(comm)
+			if (isTRUE(verbose)) cli::cli_alert_info("MPI comm lacked a size attribute, assigned {attr(comm,'size')}")
+		}
+	} else {
+		comm <- 0
+		attr(comm,"rank") <- 0
+		attr(comm,"size") <- 1
+	}
+	return(comm)
+}
+
+#' Determines a prefix from a character vector str of similar contents
 #'
 #' The result is such that `all(startsWith(str,determinePrefix(str)))`
 #' is `TRUE`.
@@ -68,6 +89,7 @@ small <- function(S,L=attr(S,"logLikelihood"),verbose=getOption("uqsa.verbose",d
 #' with that set of words.
 #'
 #' The normal case is c("abc-1","abc-2b","abc-2a") maps to "abc"
+#' @keywords internal
 #' @export
 #' @param str a character vector
 #' @param split the token to use for strsplit instead of '-', this
@@ -94,8 +116,9 @@ return(paste(
 	)
 }
 
-#' checks whether a variable has the named attributes
+#' Checks whether a variable has the named attributes
 #'
+#' @keywords internal
 #' @param var a variable to check for attributes
 #' @param attrNames named attributes
 #' @return TRUE if all attributes are present
@@ -109,7 +132,7 @@ return(paste(
 	return(all(attrNames %in% names(attributes(var))))
 }
 
-#' Initialize the Markov chain
+#' Initializes the Markov chain
 #'
 #' This function must append all required attributes to the MCMC
 #' variable, for the Markov chain to update correctly.
@@ -171,7 +194,7 @@ mcmc_init <- function(beta,parMCMC,simulate,logLikelihood=ll,dprior=\(x) prod(rn
 #' @param b2 the inverse temperature of chain 2
 #' @param ll2 the log-likelihood of chain 2
 #' @return TRUE is the chains should swap their temperatures
-#' @export
+#' @noRd
 #' @examples
 #' b <- c(1.0,0.5)
 #' if (change_temperature(b[1],-850,b[2],-600)){ # with some randomness
@@ -185,7 +208,7 @@ change_temperature <- function(b1,ll1,b2,ll2){
 	return(r<a)
 }
 
-#' Markov Chain Monte Carlo
+#' Creates a Markov Chain Monte Carlo sampler
 #'
 #' This function creates an MCMC function for a given set of
 #' experiments. The Markov chains have no communication between them
@@ -200,6 +223,8 @@ change_temperature <- function(b1,ll1,b2,ll2){
 #' implicit (as a closure) or attributes of parGiven.
 #'
 #' @param update and update function
+#' @param initial.value the (optional) default initial position of the
+#'     Markov chain
 #' @param verbose prints a progress bar when TRUE
 #' @return M(initPar,N), a function of initial starting values and
 #'     number of Markov chain steps
@@ -214,8 +239,13 @@ change_temperature <- function(b1,ll1,b2,ll2){
 #'  } else {
 #'    smallSample <- rwm(rwm %@% "init",10,1e-4)
 #'  }
-mcmc <- function(update, verbose=getOption("uqsa.verbose", interactive())){
-	M <- function(parMCMC,N=1000,eps=1e-4){
+mcmc <- function(update, initial.value=NULL, verbose=getOption("uqsa.verbose", interactive())){
+	if (is.null(initial.value) || inherits(initial.value,"mcmcVariable")){
+		if (as.logical(verbose)) cli::cli_alert_info("Markov chain will start with provided initial position, by default.")
+	} else {
+		stop("initial.value must be an mcmc variable, if provided at all.")
+	}
+	M <- function(parMCMC=initial.value,N=1000,eps=1e-4){
 		sample <- matrix(NA,nrow=N,ncol=length(parMCMC))
 		colnames(sample) <- names(parMCMC)
 		ll <- numeric(N)
@@ -249,7 +279,7 @@ mcmc <- function(update, verbose=getOption("uqsa.verbose", interactive())){
 	return(M)
 }
 
-#' Broadcast to other ranks and swap temperatures with any of them
+#' Broadcasts to other ranks and swap temperatures with any of them
 #'
 #' Using this function, at most two ranks will swap.
 #'
@@ -284,7 +314,7 @@ mcmc <- function(update, verbose=getOption("uqsa.verbose", interactive())){
 #'   )
 #' }
 pbdMPI_bcast_reduce_temperatures <- function(i, B, LL, H, r, comm, cs){
-	if (!requireNamespace("pbdMPI")) stop("this functions requires that pbdMPI is installed.")
+	if (!requireNamespace("pbdMPI",quietly=TRUE)) stop("this functions requires that pbdMPI is installed.")
 	root <- (i %% cs) # rank of root process
 	rootLL <- pbdMPI::bcast(LL,root,comm)
 	rootB  <- pbdMPI::bcast(B,root,comm)
@@ -313,7 +343,7 @@ pbdMPI_bcast_reduce_temperatures <- function(i, B, LL, H, r, comm, cs){
 }
 
 
-#' The MPI version of the mcmc function
+#' Creates the MPI version of an MCMC sampler
 #'
 #' this version of the MCMC function returns a Markov chain closure
 #' that assumes that it is being run in an MPI context: R was launched
@@ -346,6 +376,8 @@ pbdMPI_bcast_reduce_temperatures <- function(i, B, LL, H, r, comm, cs){
 #'     iterations [deprecated]
 #' @param swapFunc can be a custom function that does the MPI
 #'     communication and decides whether or nopt to swap temperatures
+#' @param initial.value default starting position for Markov chains
+#' @param verbose when FALSE, nothing will be printed (except errors and warnings).
 #' @return an mcmc closure m(parMCMC,N,eps) that implicitly uses the
 #'     supplied update function
 #' @export
@@ -356,10 +388,15 @@ pbdMPI_bcast_reduce_temperatures <- function(i, B, LL, H, r, comm, cs){
 #'   ## prepare the update functions
 #'   pt_mcmc <- mcmc_mpi(update, comm, swapDelay=0, swapFunc=pbdMPI_bcast_reduce_temperatures)
 #' }
-mcmc_mpi <- function(update, comm, swapDelay=0, swapFunc=pbdMPI_bcast_reduce_temperatures){
-	if (!requireNamespace("pbdMPI")) stop("this functions requires that pbdMPI is installed.")
+mcmc_mpi <- function(update, comm, swapDelay=0, swapFunc=pbdMPI_bcast_reduce_temperatures, initial.value=NULL, verbose=getOption("uqsa.verbose",FALSE)){
+	if (is.null(initial.value) || inherits(initial.value,"mcmcVariable")){
+		if (as.logical(verbose)) cli::cli_alert_info("Markov chain will start with provided initial position, by default.")
+	} else {
+		stop("initial.value must be an mcmc variable, if provided at all.")
+	}
+	if (!requireNamespace("pbdMPI",quietly=TRUE)) stop("this functions requires that pbdMPI is installed.")
 	D <- max(2*swapDelay+1,1)
-	M <- function(parMCMC,N=1000,eps=1e-4){
+	M <- function(parMCMC=initial.value,N=1000,eps=1e-4){
 		r <- attr(comm,"rank") # 0..n-1
 		cs  <- attr(comm,"size")
 		sample <- matrix(nrow=N,ncol=length(parMCMC))
@@ -402,7 +439,7 @@ mcmc_mpi <- function(update, comm, swapDelay=0, swapFunc=pbdMPI_bcast_reduce_tem
 	return(M)
 }
 
-#' This function merges mpi-samples into one
+#' Merges mpi-samples into one
 #'
 #' When using MPI, we save the sample immediately into a file, each
 #' rank saves to its own file. This function is basically a wrapper
@@ -421,6 +458,7 @@ mcmc_mpi <- function(update, comm, swapDelay=0, swapFunc=pbdMPI_bcast_reduce_tem
 #' function will crash. Samples can be quite large, depending on the
 #' problem size.
 #'
+#' @keywords internal
 #' @export
 #' @param files the rds files where the individual samples are stored
 #' @param verbose logical, when FALSE nothing will be printed on screen
@@ -465,7 +503,7 @@ loadSample_mpi <- function(files,verbose=getOption("uqsa.verbose", interactive()
 	return(list(Sample=Sample,beta=betaTrace,acceptanceRate=acc,swapRate=sR,logLikelihood=ll,betaSelection=bSelection,uB=uB))
 }
 
-#' gatherSample collects all sample points, from all files, with the
+#' Collects all sample points, from all files, with the
 #' given temperature
 #'
 #' This function assumes that each supplied RDS file contains a matrix
@@ -482,6 +520,7 @@ loadSample_mpi <- function(files,verbose=getOption("uqsa.verbose", interactive()
 #' sample-matrix itself (because the result of this function is conceptually
 #' similar to sampling on one node, with one temperature).
 #'
+#' @keywords internal
 #' @export
 #' @param files a list of file names
 #' @param beta the inverse temperature to extract sample for
@@ -540,7 +579,7 @@ gatherSample <- function(files,beta=1.0,size=NA){
 }
 
 
-#' Collect statistical Replicas
+#' Collects statistical Replicas
 #'
 #' `gatherReplicas` collects all sample-points, from all files, which
 #' are assumed to be exact replicas. Replicas have different random
@@ -572,7 +611,7 @@ gatherSample <- function(files,beta=1.0,size=NA){
 #'
 #' - logLikelihood: log(likelihood(X\[i,\])), one value per row of X
 #' - stepSize: the MCMC step size used in each given file#'
-#'
+#' @keywords internal
 #' @export
 #' @param files a list of file names
 #' @return a Sample matrix, with effective sample size
@@ -683,7 +722,7 @@ rmvnorm <- function(mean,precision){
 	return(x)
 }
 
-#' SMMALA move
+#' Makes an SMMALA move
 #'
 #' The Simiplified Manifold Metropolis Adjusted Langevin Algorithm uses a
 #' move instriction that uses a Gaussian kernel that is shifted away
@@ -752,7 +791,7 @@ smmala_move_density <- function(beta,parProposal,parGiven,fisherInformationPrior
 	)
 }
 
-#' Metropolis Update is an MCMC update function
+#' Performs an MCMC update using the Metropolis rule
 #'
 #' During Markov chain Monte Carlo a given parameter needs to be
 #' updated, the model needs to be simulated at the updated point.
@@ -881,11 +920,11 @@ metropolis_update <- function(simulate, logLikelihood=ll, dprior=\(x) prod(dnorm
 			}
 		}
 	}
-	attr(U,"algorithm") <- "Metropolis-Hastings"
+	attr(U,"algorithm") <- "Metropolis"
 	return(U)
 }
 
-#' Default Log-likelihood Function
+#' Default log-likelihood function
 #'
 #' Extracts the `logLikelihood` value from the simulations attribute
 #' of the parMCMC argument, requires:
@@ -900,6 +939,7 @@ metropolis_update <- function(simulate, logLikelihood=ll, dprior=\(x) prod(dnorm
 #' This function does _almost no work_, it merely sums up the values
 #' calculated during simulation.
 #'
+#' @keywords internal
 #' @param parMCMC a numeric vector, with attributes for MCMC, specifically smmala
 #' @return a scalar value: log(likelihood(data|parMCMC))
 #' @export
@@ -918,7 +958,7 @@ ll <- function(parMCMC){
 	return(sum(sapply(y,\(sim) sim$logLikelihood)))
 }
 
-#' Default gradient-log-likelihood Function
+#' Default gradient-log-likelihood function
 #'
 #' Extracts the `FisherInformation` values from the simulations attribute
 #' of the parMCMC argument, requires:
@@ -942,7 +982,7 @@ ll <- function(parMCMC){
 #' The returned function takes one argument, the MCMC variable
 #' `parMCMC` (a numeric vector). This variable requires all smmala
 #' specific attributes.
-#'
+#' @keywords internal
 #' @param parMapJac a function; maps parameter vectors to the Jacobian
 #'     of the parameter transformation.
 #' @return a numeric vector: grad(log(likelihood(data|parMCMC)))
@@ -975,9 +1015,9 @@ gllf <- function(parMapJac=\(x) diag(1,length(x),length(x))) {
 	)
 }
 
-#' Default gradient-Log-likelihood Function
+#' Default Fisher-information function
 #'
-#' Extracts the `gradLogLikelihood` values from the simulations attribute
+#' Extracts the `FisherInformation` values from the simulations attribute
 #' of the parMCMC argument, requires:
 #' - parMCMC has simulations attribute
 #' - simulations list includes Fisher Information values (omit=0)
@@ -1000,6 +1040,7 @@ gllf <- function(parMapJac=\(x) diag(1,length(x),length(x))) {
 #' variable, `parMCMC` (a numeric vector), with all necessary
 #' attributes for smmala to work (e.g. through initialization).
 #'
+#' @keywords internal
 #' @param parMapJac a function; maps parameter vectors to the Jacobian
 #'     of the parameter transformation.
 #' @return a scalar value: log(likelihood(data|parMCMC))
@@ -1038,7 +1079,7 @@ fi <- function(parMapJac=\(x) diag(1,length(x),length(x))){
 	)
 }
 
-#' SMMALA Update is an MCMC update function
+#' Performs an SMMALA update
 #'
 #' During Markov chain Monte Carlo a given parameter needs to be
 #' updated, the model needs to be simulated at the updated point.
@@ -1152,11 +1193,7 @@ smmala_update <- function(simulate, logLikelihood=ll, dprior=\(x) prod(dnorm(x))
 }
 
 
-#' This function proposes an MCMC candidate variable, and either
-#' accepts or rejects the candidate
-#'
-#' This function selects the update method based on the provided
-#' ingredients.
+#' Selects the update method based on the provided ingredients
 #'
 #' This function receives a current MCMC variable, then calculates a
 #' possible successor and returns it in the case of acceptance. It
@@ -1212,19 +1249,19 @@ automatic_update <- function(simulate, logLikelihood=ll, dprior=\(x) prod(dnorm(
 	if (is.null(Sigma) && !is.null(fisherInformationPrior)) {
 		Sigma <- solve(fisherInformationPrior)
 	}
-	if (is.null(gradLogLikelihood)) { # Metropolis Hastings
+	if (is.null(gradLogLikelihood)) { # Metropolis
 		return(metropolis_update(simulate, logLikelihood, dprior, Sigma=Sigma, parAcceptable=parAcceptable))
 	} else {
 		return(smmala_update(simulate, logLikelihood, dprior, gradLogLikelihood, gprior, fisherInformation, fisherInformationPrior, parAcceptable))
 	}
 }
 
-#' Default log-likelihood function
+#' Constructs a custom log-likelihood function
 #'
-#' This returns a function f(simulations), which maps simulation
-#' results to log(likelihood) values. The experiments are used
-#' implicitly; simulations is a list as returned by
-#' rgsl::r_gsl_odeiv2_outer().
+#' This returns a function `f(parMCMC)`, which maps simulation results
+#' to log-likelihood values. The experiments are used implicitly. Here
+#' `parMCMC` is the Markov chain variable (vector), with attached
+#' simulations (i.e. initialized).
 #'
 #' @param experiments will be compared tp the simulation results
 #' @param perExpLLF (optional) a user supplied function with the
@@ -1358,6 +1395,7 @@ logLikelihoodFunc <- function(experiments,perExpLLF=NULL,simpleUserLLF=NULL){
 #' one, must transform an MCMC variable (vector) to a parameter vector
 #' that the scientific model we simulate can work with.
 #'
+#' @keywords internal
 #' @param parMCMC the sampling variables (numeric vector)
 #' @return a numeric vector intended for the simulator.
 #' @export
@@ -1365,13 +1403,14 @@ log10ParMap <- function(parMCMC){
 	return(10^(parMCMC))
 }
 
-#' LOG10 parameter mapping, jacobian
+#' LOG10 parameter mapping, Jacobian
 #'
 #' This map is used by the simulator to transform sampling variables
 #' into ODE-model parameters. As we often calculate sensitivities, we
 #' also need the Jacobian of the map, due to the chain rule of
 #' differentiation.
 #'
+#' @keywords internal
 #' @param parMCMC the sampling variables (numeric vector)
 #' @export
 #' @return a numeric matrix (dim: `c(length(parMCMC),length(parMCMC))`)
@@ -1389,7 +1428,7 @@ log10ParMapJac <- function(parMCMC){
 #'
 #' This map is used by the simulator to transform sampling variables
 #' into ODE-model parameters.
-#'
+#' @keywords internal
 #' @param parMCMC the sampling variables (numeric vector)
 #' @export
 #' @return a numeric vector intended for the simulator.
@@ -1401,13 +1440,13 @@ log2ParMap <- function(parMCMC){
 	return(2^(parMCMC))
 }
 
-#' LOG2 parameter mapping, jacobian
+#' LOG2 parameter mapping, Jacobian
 #'
 #' This map is used by the simulator to transform sampling variables
 #' into ODE-model parameters. As we often calculate sensitivities, we
 #' also need the jacobian of the map, due to the chain rule of
 #' differentiation.
-#'
+#' @keywords internal
 #' @param parMCMC the sampling variables (numeric vector)
 #' @export
 #' @return a numeric matrix (dim: `c(length(parMCMC),length(parMCMC))`).
@@ -1426,7 +1465,7 @@ log2ParMapJac <- function(parMCMC){
 #'
 #' This map is used by the simulator to transform sampling variables
 #' into ODE-model parameters.
-#'
+#' @keywords internal
 #' @param parMCMC the sampling variables (numeric vector)
 #' @export
 #' @return a numeric vector intended for the simulator.
@@ -1444,7 +1483,7 @@ logParMap <- function(parMCMC){
 #' into ODE-model parameters. As we often calculate sensitivities, we
 #' also need the jacobian of the map, due to the chain rule of
 #' differentiation.
-#'
+#' @keywords internal
 #' @param parMCMC the sampling variables (numeric vector)
 #' @export
 #' @return a numeric matrix (dim: `c(length(parMCMC),length(parMCMC))`).
@@ -1458,21 +1497,23 @@ logParMapJac <- function(parMCMC){
 	return(diag(exp(parMCMC)))
 }
 
-#' High Level SMMALA function
+#' Determines a likely SMMALA setup based on the information in the model
 #'
 #' This function uses default assumption everywhere and returns a
-#' function that will sample from the given model. This function will
+#' function that will sample from the given model `m`. This function will
 #' generate code, compile the code, create an ODE solver for it, infer
 #' the sampling space from the scale of the parameters, create all
 #' necessary functions to move in parameter space (gradients of
 #' likelihood and prior), as well as Fisher Information functions.
 #'
 #' @export
-#' @param m the model's TSV representation read via `model_from_tsv`
+#' @param m the model's TSV representation read via [model_from_tsv]
 #' @param o (optional) ode representation of `m`
 #' @param ex experiments of `m`, with simulation instructions for `o`.
 #' @param x initial point of the Markov chain, pre in initialized to
 #'     have the right attributes.
+#' @param comm (optional) a pbdMPI comm parameter, with rank and size attribute
+#' @param beta inverse temperatur parameter for parallel tempering (scales the log-likelihood)
 #' @param verbose prints extra messages when TRUE
 #' @return `smmala` a function of three arguments: p0, N, eps; where
 #'     p0 is the starting point, N is the desired sample-size, and eps
@@ -1480,36 +1521,50 @@ logParMapJac <- function(parMCMC){
 #'     with a pre-initialized starting point.
 #' @examples
 #'   m <- model_from_tsv(uqsa_example("AKAP79"))
-#'   rwm <- high_level_smmala(m) # "random walk", metropolis algorithm
-#'   p <- rwm %@% "init"          # a valid starting point
+#'   smmala <- high_level_smmala(m) # "random walk", metropolis algorithm
+#'   p <- smmala %@% "init"         # a valid starting point
 #'   N <- 100
 #'   if (interactive()){
-#'     smallSample <- rwm(rwm %@% "init",N,1e-4)
+#'     smallSample <- smmala(p,N,1e-4)
 #'     plot(
-#'       smallSample %@% "logLikelihood",
+#'       attr(smallSample,"logLikelihood"),
 #'       type='l',
 #'       main=sprintf("%i iterations",N),
 #'       xlab="iterations",
 #'       ylab="log-likelihood"
 #'     )
 #'   } else {
-#'     smallSample <- rwm(rwm %@% "init",1,1e-4)
+#'     smallSample <- smmala(p,1,1e-4)
 #'   }
-high_level_smmala <- function(m,o=as_ode(m,cla=TRUE),ex=experiments(m,o), x=values(m$Parameter), verbose=getOption("uqsa.verbose", interactive())){
+high_level_smmala <- function(m,o=as_ode(m,cla=TRUE),ex=experiments(m,o), x=values(m$Parameter), comm=0, beta=1.0, verbose=getOption("uqsa.verbose", interactive())){
 	if (is.null(o$c_path) || is.null(o$so_path) || !file.exists(o$so_path)){
 		C <- generate_code(o)
 		c_path(o) <- write_c_code(C)
 		so_path(o) <- shlib(o)
 	}
-	if (all(m$Parameter$scale == "log10")){
+	NO_MPI_CONTEXT <- missing(comm) || !requireNamespace("pbdMPI",quietly=TRUE)
+	comm <- fix_mpi_comm(comm) # if necessary
+	if (missing(beta)){
+		beta <- (1.0-attr(comm,'rank')/attr(comm,'size'))^2
+	}
+	SCALE <- column(m$Parameter,c("scale","base"))
+	if (is.numeric(SCALE) && all(SCALE>0)){
+		lb <- log(SCALE)
+		parMap <- function(p) {
+			return(exp(p*lb))
+		}
+		parMapJac <- function(p) {
+			return(diag(exp(p*lb)*lb))
+		}
+	} else if (all(SCALE == "log10")){
 		if (verbose) message("The parameters are given in log10-scale, so the simulator will do the reverse transformation: 10^p.")
 		parMap <- log10ParMap
 		parMapJac <- log10ParMapJac
-	} else if (all(m$Parameter$scale == "log2") || all(m$Parameter$scale == "ld")) {
+	} else if (all(SCALE == "log2") || all(SCALE == "ld")) {
 		if (verbose) message("The parameters are given in log2-scale, so the simulator will do the reverse transformation: 2^p.")
 		parMap <- log2ParMap
 		parMapJac <- log2ParMapJac
-	} else if (all(m$Parameter$scale == "log") || all(m$Parameter$scale == "ln")){
+	} else if (all(SCALE == "log") || all(SCALE == "ln")){
 		if (verbose) message("The parameters are given in log-scale, so the simulator will do the reverse transformation: exp(p).")
 		parMap <- logParMap
 		parMapJac <- logParMapJac
@@ -1518,17 +1573,23 @@ high_level_smmala <- function(m,o=as_ode(m,cla=TRUE),ex=experiments(m,o), x=valu
 		parMap <- identity
 		parMapJac <- diag(rep(1.0,length(x)))
 	}
-	s <- simfi(ex,o,parMap=parMap,omit=0)
+	if (NO_MPI_CONTEXT){
+		s <- simulator.c(ex,o,parMap=parMap,omit=0)
+	} else {
+		s <- simfi(ex,o,parMap=parMap,omit=0)
+	}
+	mean <- m$Parameter$mean %otherwise% values(m$Parameter)
+	stdv <- uncertainty(m$Parameter)
 	dprior <- dNormalPrior(
-		mean=m$Parameter$median %otherwise% values(m$Parameter),
-		sd=m$Parameter$stdv %otherwise% m$Parameter$sd
+		mean=mean,
+		sd=stdv
 	)
 	gprior <- gNormalPrior(
-		mean=m$Parameter$median %otherwise% values(m$Parameter),
-		sd=m$Parameter$stdv %otherwise% m$Parameter$sd
+		mean=mean,
+		sd=stdv
 	)
 	parMCMC <- mcmc_init(
-		beta=1.0,
+		beta,
 		x,
 		simulate=s,
 		dprior=dprior,
@@ -1536,22 +1597,128 @@ high_level_smmala <- function(m,o=as_ode(m,cla=TRUE),ex=experiments(m,o), x=valu
 		gprior=gprior,
 		fisherInformation=fi(parMapJac)
 	)
-	smmala <- mcmc(
-		smmala_update(
-			simulate=s,
-			gradLogLikelihood=gllf(parMapJac),
-			dprior=dprior,
-			gprior=gprior,
-			fisherInformation=fi(parMapJac),
-			fisherInformationPrior=diag(1.0/m$Parameter$stdv^2)
+	if (NO_MPI_CONTEXT){
+		smmala <- mcmc(
+			smmala_update(
+				simulate=s,
+				gradLogLikelihood=gllf(parMapJac),
+				dprior=dprior,
+				gprior=gprior,
+				fisherInformation=fi(parMapJac),
+				fisherInformationPrior=diag(1.0/m$Parameter$stdv^2)
+			),
+			initial.value=parMCMC
 		)
-	)
+	} else {
+		smmala <- mcmc_mpi(
+			smmala_update(
+				simulate=s,
+				gradLogLikelihood=gllf(parMapJac),
+				dprior=dprior,
+				gprior=gprior,
+				fisherInformation=fi(parMapJac),
+				fisherInformationPrior=diag(1.0/m$Parameter$stdv^2)
+			),
+			comm=comm,
+			initial.value=parMCMC
+		)
+	}
 	attr(smmala,"sim") <- s
 	attr(smmala,"init") <- parMCMC
 	return(smmala)
 }
 
-#' High Level Metropolis function
+#' Initializes a numeric vector for use with the smmala algorithm
+#'
+#' Given a model `m`, this function will initialize a provided MCMC
+#' variable `x` with required attributes to work in an SMMALA
+#' context.
+#'
+#' @param x MCMC variable (numeric vector)
+#' @param m sbmodel, a lost of data.frames, as returned by [model_from_tsv]
+#' @param o ode model, see [as_ode]
+#' @param ex simulation experiments, see [experiments]
+#' @param comm MPI comm object
+#' @param beta inverse temperature parameter for parallel tempering (scales the log-likelihood)
+#' @param verbose all diagnostic messages are suppressed when this is FALSE
+#' @export
+#' @return x with attributes
+#' @examples
+#' m <- uqsa_example("AKAP79") |> model_from_tsv()
+#' p0 <- values(m$Parameter)
+#' x <- smmala_init(p0,m)
+#' print(names(attributes(x)))
+smmala_init <- function(x,m,o=as_ode(m,cla=TRUE),ex=experiments(m,o), comm=0, beta=1.0, verbose=getOption("uqsa.verbose", interactive())){
+	if (is.null(o$c_path) || is.null(o$so_path) || !file.exists(o$so_path)){
+		C <- generate_code(o)
+		c_path(o) <- write_c_code(C)
+		so_path(o) <- shlib(o)
+	}
+	NO_MPI_CONTEXT <- missing(comm) || !requireNamespace("pbdMPI",quietly=TRUE)
+	comm <- fix_mpi_comm(comm) # if necessary
+	if (missing(beta)){
+		beta <- (1.0-attr(comm,'rank')/attr(comm,'size'))^2
+	}
+	SCALE <- column(m$Parameter,c("scale","base"))
+	if (is.numeric(SCALE) && all(SCALE>0)){
+		lb <- log(SCALE)
+		parMap <- function(p) {
+			return(exp(p*lb))
+		}
+		parMapJac <- function(p) {
+			return(diag(exp(p*lb)*lb))
+		}
+	} else if (all(SCALE == "log10")){
+		if (verbose) message("The parameters are given in log10-scale, so the simulator will do the reverse transformation: 10^p.")
+		parMap <- log10ParMap
+		parMapJac <- log10ParMapJac
+	} else if (all(SCALE == "log2") || all(SCALE == "ld")) {
+		if (verbose) message("The parameters are given in log2-scale, so the simulator will do the reverse transformation: 2^p.")
+		parMap <- log2ParMap
+		parMapJac <- log2ParMapJac
+	} else if (all(SCALE == "log") || all(SCALE == "ln")){
+		if (verbose) message("The parameters are given in log-scale, so the simulator will do the reverse transformation: exp(p).")
+		parMap <- logParMap
+		parMapJac <- logParMapJac
+	} else {
+		if (verbose) message("The parameters are given in linear scale, they will be used as is.")
+		parMap <- identity
+		parMapJac <- diag(rep(1.0,length(x)))
+	}
+	if (missing(comm)){
+		s <- simulator.c(ex,o,parMap=parMap,omit=0)
+	} else {
+		s <- simfi(ex,o,parMap=parMap,omit=0)
+	}
+	mean <- m$Parameter$mean %otherwise% values(m$Parameter)
+	stdv <- uncertainty(m$Parameter)
+	if (length(mean) != length(x)){
+		if (isTRUE(verbose)){
+			cli::cli_alert_warning("lengths differ {length(mean)} != {length(x)} between 'mean' (tsv files) and 'x' (argument)")
+			print(mean)
+			print(x)
+		}
+	}
+	return(
+		mcmc_init(
+			beta,
+			x,
+			simulate=s,
+			dprior=dNormalPrior(
+				mean=mean,
+				sd=stdv
+			),
+			gradLogLikelihood=gllf(parMapJac),
+			gprior=gNormalPrior(
+				mean=mean,
+				sd=stdv
+			),
+			fisherInformation=fi(parMapJac)
+		)
+	)
+}
+
+#' Determines a likely Metropolis setup based on the information in the model
 #'
 #' This function uses default assumption everywhere and returns a
 #' function that will sample from the given model. This function will
@@ -1568,6 +1735,10 @@ high_level_smmala <- function(m,o=as_ode(m,cla=TRUE),ex=experiments(m,o), x=valu
 #'     have the right attributes.
 #' @param beta for parallel tempering, the log-likelihood will have a
 #'     factor of `beta` applied to it
+#' @param comm if provided the returned algorithm will use MPI; `comm`
+#'     is an MPI comm object (usually an integer), with additional
+#'     attributes (rank, size) specifying MPI_COMM_RANK and
+#'     MPI_COMM_SIZE.
 #' @param verbose prints extra messages when TRUE
 #' @return `smmala` a function of three arguments: p0, N, eps; where
 #'     p0 is the starting point, N is the desired sample-size, and eps
@@ -1588,29 +1759,47 @@ high_level_smmala <- function(m,o=as_ode(m,cla=TRUE),ex=experiments(m,o), x=valu
 #'       ylab="log-likelihood"
 #'     )
 #'   } else {
-#'     smallSample <- rwm(rwm %@% "init",N/4,1e-6)
+#'     smallSample <- rwm(rwm %@% "init",floor(N/5),1e-6)
 #'   }
-high_level_metropolis <- function(m,o=as_ode(m,cla=FALSE),ex=experiments(m,o), x=values(m$Parameter), beta=1.0, verbose=getOption("uqsa.verbose", interactive())){
+high_level_metropolis <- function(m,o=as_ode(m,cla=FALSE),ex=experiments(m,o), x=values(m$Parameter), beta=1.0, comm=0, verbose=getOption("uqsa.verbose", interactive())){
 	if (is.null(so_path(o)) || !file.exists(so_path(o))){
 		C <- generate_code(o)
 		c_path(o) <- write_c_code(C)
 		so_path(o) <- shlib(o)
 	}
-	if (all(m$Parameter$scale == "log10")){
+	NO_MPI_CONTEXT <- missing(comm) || !requireNamespace("pbdMPI",quietly=TRUE)
+	comm <- fix_mpi_comm(comm) # if necessary
+	if (missing(beta)){
+		beta <- (1.0-attr(comm,'rank')/attr(comm,'size'))^2
+	}
+	SCALE <- column(m$Parameter,c("scale","base"))
+	if (is.numeric(SCALE) && all(SCALE>0)){
+		lb <- log(SCALE)
+		parMap <- function(p) {
+			return(exp(p*lb))
+		}
+		parMapJac <- function(p) {
+			return(diag(exp(p*lb)*lb))
+		}
+	} else if (all(SCALE == "log10")){
 		if (verbose) message("The parameters are given in log10-scale, so the simulator will do the reverse transformation: 10^p.")
 		parMap <- log10ParMap
-	} else if (all(m$Parameter$scale == "log2") || all(m$Parameter$scale == "ld")) {
+	} else if (all(SCALE == "log2") || all(SCALE == "ld")) {
 		if (verbose) message("The parameters are given in log2-scale, so the simulator will do the reverse transformation: 2^p.")
 		parMap <- log2ParMap
-	} else if (all(m$Parameter$scale == "log") || all(m$Parameter$scale == "ln")){
+	} else if (all(SCALE == "log") || all(SCALE == "ln")){
 		if (verbose) message("The parameters are given in log-scale, so the simulator will do the reverse transformation: exp(p).")
 		parMap <- logParMap
 	} else {
 		if (verbose) message("The parameters are given in linear scale, they will be used as is.")
 		parMap <- identity
 	}
-	s <- simfi(ex,o,parMap=parMap,omit=2)
-	stdv <- m$Parameter$stdv %otherwise% m$Parameter$sd %otherwise% m$Parameter$sigma
+	if (missing(comm)){
+		s <- simulator.c(ex,o,parMap=parMap,omit=2)
+	} else {
+		s <- simfi(ex,o,parMap=parMap,omit=2)
+	}
+	stdv <- uncertainty(m$Parameter)
 	if (is.null(stdv)) {
 		stop("no parameter standard deviation (sigma) provided in parameter table")
 	}
@@ -1620,25 +1809,123 @@ high_level_metropolis <- function(m,o=as_ode(m,cla=FALSE),ex=experiments(m,o), x
 		sd=stdv
 	)
 	parMCMC <- mcmc_init(
-		beta=beta,
+		beta,
 		x,
 		simulate=s,
 		dprior=dprior
 	)
-	metropolis <- mcmc(
-		metropolis_update(
-			simulate=s,
-			logLikelihood=ll,
-			dprior=dprior,
-			Sigma=diag(stdv^2)
+	if (NO_MPI_CONTEXT){
+		metropolis <- mcmc(
+			metropolis_update(
+				simulate=s,
+				logLikelihood=ll,
+				dprior=dprior,
+				Sigma=diag(stdv^2)
+			),
+			initial.value=parMCMC
 		)
-	)
+	} else {
+		metropolis <- mcmc_mpi(
+			metropolis_update(
+				simulate=s,
+				logLikelihood=ll,
+				dprior=dprior,
+				Sigma=diag(stdv^2)
+			),
+			comm=comm,
+			initial.value=parMCMC
+		)
+	}
 	attr(metropolis,"sim") <- s
 	attr(metropolis,"init") <- parMCMC
 	return(metropolis)
 }
 
-#' Find a good Step-Size for a given MCMC Algorithm
+#' Initializes a numeric vector for use with the metropolis algorithm
+#'
+#' Given a model `m`, this function will initialize a provided MCMC
+#' variable `x` with required attributes to work in a Metropolis
+#' context.
+#'
+#' @param x MCMC variable (numeric vector)
+#' @param m sbmodel, a lost of data.frames, as returned by [model_from_tsv]
+#' @param o ode model, see [as_ode]
+#' @param ex simulation experiments, see [experiments]
+#' @param beta inverse temperature parameter for parallel tempering (scales the log-likelihood)
+#' @param comm MPI comm object
+#' @param verbose all diagnostic messages are suppressed when this is FALSE
+#' @export
+#' @return x with attributes
+#' @examples
+#' m <- uqsa_example("AKAP79") |> model_from_tsv()
+#' p0 <- values(m$Parameter)
+#' x <- metropolis_init(p0,m)
+#' print(names(attributes(x)))
+metropolis_init <- function(x,m,o=as_ode(m,cla=FALSE),ex=experiments(m,o), beta=1.0, comm=0, verbose=getOption("uqsa.verbose", interactive())){
+	if (is.null(so_path(o)) || !file.exists(so_path(o))){
+		C <- generate_code(o)
+		c_path(o) <- write_c_code(C)
+		so_path(o) <- shlib(o)
+	}
+	NO_MPI_CONTEXT <- missing(comm) || !requireNamespace("pbdMPI",quietly=TRUE)
+	comm <- fix_mpi_comm(comm) # if necessary
+	if (missing(beta)){
+		beta <- (1.0-attr(comm,'rank')/attr(comm,'size'))^2
+	}
+	SCALE <- column(m$Parameter,c("scale","base"))
+	if (is.numeric(SCALE) && all(SCALE>0)){
+		lb <- log(SCALE)
+		parMap <- function(p) {
+			return(exp(p*lb))
+		}
+		parMapJac <- function(p) {
+			return(diag(exp(p*lb)*lb))
+		}
+	} else if (all(SCALE == "log10")){
+		if (verbose) message("The parameters are given in log10-scale, so the simulator will do the reverse transformation: 10^p.")
+		parMap <- log10ParMap
+	} else if (all(SCALE == "log2") || all(SCALE == "ld")) {
+		if (verbose) message("The parameters are given in log2-scale, so the simulator will do the reverse transformation: 2^p.")
+		parMap <- log2ParMap
+	} else if (all(SCALE == "log") || all(SCALE == "ln")){
+		if (verbose) message("The parameters are given in log-scale, so the simulator will do the reverse transformation: exp(p).")
+		parMap <- logParMap
+	} else {
+		if (verbose) message("The parameters are given in linear scale, they will be used as is.")
+		parMap <- identity
+	}
+	if (NO_MPI_CONTEXT){
+		s <- simulator.c(ex,o,parMap=parMap,omit=2)
+	} else {
+		s <- simfi(ex,o,parMap=parMap,omit=2)
+	}
+	stdv <- uncertainty(m$Parameter)
+	if (is.null(stdv)) {
+		stop("no parameter standard deviation (sigma) provided in parameter table")
+	}
+	mean <- m$Parameter$median %otherwise% m$Parameter$mean %otherwise% m$Parameter$mu %otherwise% values(m$Parameter)
+	if (length(mean) != length(x)){
+		if (isTRUE(verbose)){
+			cli::cli_alert_warning("lengths differ {length(mean)} != {length(x)} between 'mean' (tsv files) and 'x' (argument)")
+			print(mean)
+			print(x)
+		}
+	}
+	return(
+		mcmc_init(
+			beta=beta,
+			x,
+			simulate=s,
+			dprior=dNormalPrior(
+				mean=mean,
+				sd=stdv
+			)
+		)
+	)
+}
+
+
+#' Finds a good step-size for a given MCMC algorithm
 #'
 #' Given a closure `MCMC(p,N,eps)`, where `p` is the initial
 #' Markov-chain position, `N` a sample-size, and `eps` a step-size,
@@ -1711,4 +1998,34 @@ tune_step_size <- function(MCMC,parMCMC=attr(MCMC,"init"),target_acceptance=0.25
 		if (verbose) cli::cli_progress_done()
 	}
 	return(h)
+}
+
+#' Initializes a numeric vector for use with an MCMC algorithm
+#'
+#' This is an abstraction over functions like [metropolis_init], and [smmala_init].
+#'
+#' Given a model `m`, this function will initialize a provided MCMC
+#' variable `x` with required attributes to work in a Metropolis
+#' context.
+#'
+#' @param x MCMC variable (numeric vector)
+#' @param algorithm a character vector of length 1, naming the algorithm
+#' @param ... passed to the more specific initializer
+#' @export
+#' @return x with attributes
+#' @examples
+#' m <- uqsa_example("AKAP79") |> model_from_tsv()
+#' p0 <- values(m$Parameter)
+#' x <- init(p0,"metropolis",m)
+#' print(names(attributes(x)))
+init <- function(x,algorithm=c('metropolis','smmala'),...){
+	algorithm <- match.arg(algorithm)
+	return(
+		switch(
+			algorithm,
+			metropolis=metropolis_init(x,...),
+			smmala=smmala_init(x,...),
+			NULL
+		)
+	)
 }

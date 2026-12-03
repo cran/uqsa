@@ -1,0 +1,656 @@
+
+
+*******************************************************************************
+Tue Mar 19 11:07:41 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        #datapoints = 124
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**2/(a**2+x**2)
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b            
+   0 2.1274180373e+06   0.00e+00  7.06e-01    1.000000e+00   1.000000e+00
+   8 2.9247776613e+04  -8.27e-01  7.06e-09    4.206578e+00   1.324363e+02
+
+After 8 iterations the fit converged.
+final sum of squares of residuals : 29247.8
+rel. change during last iteration : -8.26876e-06
+
+degrees of freedom    (FIT_NDF)                        : 122
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 15.4834
+variance of residuals (reduced chisquare) = WSSR/ndf   : 239.736
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 4.20658          +/- 0.6198       (14.73%)
+b               = 132.436          +/- 1.429        (1.079%)
+
+correlation matrix of the fit parameters:
+                a      b      
+a               1.000 
+b               0.182  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:09:12 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**2/(a**2+x**2)
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b            
+   0 1.6110456407e+04   0.00e+00  9.36e+01    4.206578e+00   1.324363e+02
+   8 2.6253059919e+03  -4.07e-01  9.36e-05    7.269701e+01   1.475479e+02
+
+After 8 iterations the fit converged.
+final sum of squares of residuals : 2625.31
+rel. change during last iteration : -4.07065e-06
+
+degrees of freedom    (FIT_NDF)                        : 99
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 5.14959
+variance of residuals (reduced chisquare) = WSSR/ndf   : 26.5182
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 72.697           +/- 2.088        (2.872%)
+b               = 147.548          +/- 0.769        (0.5212%)
+
+correlation matrix of the fit parameters:
+                a      b      
+a               1.000 
+b               0.696  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:10:02 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**2/(a**2+x**2) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 1.0117778949e+06   0.00e+00  9.90e+01    7.269701e+01   1.475479e+02   1.000000e+02
+  34 2.6451630683e+01  -4.89e-07  9.90e+00    3.241166e+02   5.741271e+01   1.080482e+02
+
+After 34 iterations the fit converged.
+final sum of squares of residuals : 26.4516
+rel. change during last iteration : -4.88633e-12
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 0.519533
+variance of residuals (reduced chisquare) = WSSR/ndf   : 0.269915
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 324.117          +/- 3.979        (1.228%)
+b               = 57.4127          +/- 0.2831       (0.4931%)
+c               = 108.048          +/- 0.2602       (0.2409%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b               0.482  1.000 
+c               0.858 -0.001  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:10:38 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**2/(a**2+x+x**2) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 2.6585593704e+01   0.00e+00  6.64e+01    3.241166e+02   5.741271e+01   1.080482e+02
+   3 2.6388842055e+01  -7.31e-03  6.64e-02    3.239229e+02   5.748860e+01   1.080370e+02
+
+After 3 iterations the fit converged.
+final sum of squares of residuals : 26.3888
+rel. change during last iteration : -7.3147e-08
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 0.518916
+variance of residuals (reduced chisquare) = WSSR/ndf   : 0.269274
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 323.923          +/- 3.981        (1.229%)
+b               = 57.4886          +/- 0.2829       (0.4921%)
+c               = 108.037          +/- 0.2603       (0.241%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b               0.480  1.000 
+c               0.859 -0.002  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:12:01 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**2/(a**2+x) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 4.6056042451e+05   0.00e+00  1.39e+02    3.239229e+02   5.748860e+01   1.080370e+02
+ 633 3.9345637107e+02  -9.91e-01  1.39e+02    1.703560e+00   8.096368e-02   1.084326e+02
+
+After 633 iterations the fit converged.
+final sum of squares of residuals : 393.456
+rel. change during last iteration : -9.90534e-06
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 2.00371
+variance of residuals (reduced chisquare) = WSSR/ndf   : 4.01486
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 1.70356          +/- 149.6        (8784%)
+b               = 0.0809637        +/- 0.00316      (3.903%)
+c               = 108.433          +/- 39.46        (36.4%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b               0.901  1.000 
+c               1.000  0.896  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:12:16 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**2/(a**2+x**2) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 9.3778225473e+04   0.00e+00  6.26e+01    1.703560e+00   8.096368e-02   1.084326e+02
+   3 1.4481361827e+04  -4.52e-03  6.26e-02    1.747576e+00   8.202485e-02   1.364515e+02
+
+After 3 iterations the fit converged.
+final sum of squares of residuals : 14481.4
+rel. change during last iteration : -4.51548e-08
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 12.156
+variance of residuals (reduced chisquare) = WSSR/ndf   : 147.769
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 1.74758          +/- 2.537e+09    (1.452e+11%)
+b               = 0.0820249        +/- 2.382e+08    (2.904e+11%)
+c               = 136.451          +/- 2.382e+08    (1.746e+08%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b              -1.000  1.000 
+c               1.000 -1.000  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:12:18 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**2/(a**2+x**2) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 1.4481361827e+04   0.00e+00  7.88e+01    1.747576e+00   8.202485e-02   1.364515e+02
+   1 1.4481361827e+04  -3.17e-07  7.88e+00    1.747579e+00   8.202492e-02   1.364515e+02
+
+After 1 iterations the fit converged.
+final sum of squares of residuals : 14481.4
+rel. change during last iteration : -3.17175e-12
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 12.156
+variance of residuals (reduced chisquare) = WSSR/ndf   : 147.769
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 1.74758          +/- 2.537e+09    (1.452e+11%)
+b               = 0.0820249        +/- 2.382e+08    (2.905e+11%)
+c               = 136.451          +/- 2.382e+08    (1.746e+08%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b              -1.000  1.000 
+c               1.000 -1.000  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:12:23 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**2/(a**2+x**2) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 1.4481361827e+04   0.00e+00  7.88e+01    1.747579e+00   8.202492e-02   1.364515e+02
+   1 1.4481361827e+04  -3.17e-07  7.88e+00    1.747582e+00   8.202499e-02   1.364515e+02
+
+After 1 iterations the fit converged.
+final sum of squares of residuals : 14481.4
+rel. change during last iteration : -3.17213e-12
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 12.156
+variance of residuals (reduced chisquare) = WSSR/ndf   : 147.769
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 1.74758          +/- 2.552e+09    (1.46e+11%)
+b               = 0.082025         +/- 2.396e+08    (2.921e+11%)
+c               = 136.451          +/- 2.396e+08    (1.756e+08%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b              -1.000  1.000 
+c               1.000 -1.000  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:13:03 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**2/(a**2+x**2) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 4.7493546913e+05   0.00e+00  9.03e+01    2.000000e+02   1.500000e+02   1.000000e+02
+   7 2.6451631203e+01  -6.79e-02  9.03e-04    3.241207e+02   5.741285e+01   1.080484e+02
+
+After 7 iterations the fit converged.
+final sum of squares of residuals : 26.4516
+rel. change during last iteration : -6.78784e-07
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 0.519533
+variance of residuals (reduced chisquare) = WSSR/ndf   : 0.269915
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 324.121          +/- 3.979        (1.228%)
+b               = 57.4129          +/- 0.2831       (0.4932%)
+c               = 108.048          +/- 0.2602       (0.2408%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b               0.482  1.000 
+c               0.858 -0.001  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:14:12 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*sqrt(x**2/(a**2+x**2)) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 1.2588454168e+04   0.00e+00  6.74e+01    3.241207e+02   5.741285e+01   1.080484e+02
+   5 1.7935632827e+01  -1.71e-03  6.74e-04    5.178406e+02   7.216586e+01   9.830403e+01
+
+After 5 iterations the fit converged.
+final sum of squares of residuals : 17.9356
+rel. change during last iteration : -1.71281e-08
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 0.427804
+variance of residuals (reduced chisquare) = WSSR/ndf   : 0.183017
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 517.841          +/- 8.554        (1.652%)
+b               = 72.1659          +/- 0.3645       (0.5051%)
+c               = 98.304           +/- 0.3028       (0.3081%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b               0.710  1.000 
+c               0.882  0.310  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:14:47 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x/(a+x) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 1.2782734900e+04   0.00e+00  5.99e+01    5.178406e+02   7.216586e+01   9.830403e+01
+   5 2.3368681026e+01  -6.24e-04  5.99e-04    4.997688e+02   1.108506e+02   9.290370e+01
+
+After 5 iterations the fit converged.
+final sum of squares of residuals : 23.3687
+rel. change during last iteration : -6.23588e-09
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 0.488319
+variance of residuals (reduced chisquare) = WSSR/ndf   : 0.238456
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 499.769          +/- 20.49        (4.101%)
+b               = 110.851          +/- 1.261        (1.137%)
+c               = 92.9037          +/- 0.5968       (0.6424%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b               0.934  1.000 
+c               0.951  0.783  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:15:48 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x*x/(a+x) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 3.9699159042e+10   0.00e+00  1.29e+04    4.997688e+02   1.108506e+02   9.290370e+01
+  35 3.9324227023e+02  -8.35e-01  1.29e+01    3.348953e-01   8.101485e-02   1.082057e+02
+
+After 35 iterations the fit converged.
+final sum of squares of residuals : 393.242
+rel. change during last iteration : -8.34932e-06
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 2.00317
+variance of residuals (reduced chisquare) = WSSR/ndf   : 4.01268
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 0.334895         +/- 4188         (1.25e+06%)
+b               = 0.0810148        +/- 0.003109     (3.838%)
+c               = 108.206          +/- 337.5        (311.9%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b               0.898  1.000 
+c               1.000  0.897  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:16:03 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x/(a+x) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 9.5067981918e+04   0.00e+00  6.25e+01    3.348953e-01   8.101485e-02   1.082057e+02
+   3 1.4481204582e+04  -2.96e-01  6.25e-02    3.888104e-01   9.411127e-02   1.364395e+02
+
+After 3 iterations the fit converged.
+final sum of squares of residuals : 14481.2
+rel. change during last iteration : -2.96424e-06
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 12.156
+variance of residuals (reduced chisquare) = WSSR/ndf   : 147.767
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 0.38881          +/- 7.396e+06    (1.902e+09%)
+b               = 0.0941113        +/- 1.783e+06    (1.895e+09%)
+c               = 136.44           +/- 1.783e+06    (1.307e+06%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b              -1.000  1.000 
+c               1.000 -1.000  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:16:32 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x/(a+x) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 3.0314931188e+05   0.00e+00  8.11e+01    2.000000e+02   1.500000e+02   1.000000e+02
+  50 2.3368681025e+01  -1.27e-03  8.11e-05    4.997690e+02   1.108506e+02   9.290370e+01
+
+After 50 iterations the fit converged.
+final sum of squares of residuals : 23.3687
+rel. change during last iteration : -1.26712e-08
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 0.488319
+variance of residuals (reduced chisquare) = WSSR/ndf   : 0.238456
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 499.769          +/- 20.49        (4.101%)
+b               = 110.851          +/- 1.261        (1.137%)
+c               = 92.9037          +/- 0.5968       (0.6424%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b               0.934  1.000 
+c               0.951  0.783  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:17:36 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**1.5/(a**1.5+x**1.5) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             c            
+   0 3.7962551323e+03   0.00e+00  6.24e+01    4.997690e+02   1.108506e+02   9.290370e+01
+   5 1.8536598989e+01  -2.58e-03  6.24e-04    3.609310e+02   7.363157e+01   1.027691e+02
+
+After 5 iterations the fit converged.
+final sum of squares of residuals : 18.5366
+rel. change during last iteration : -2.57659e-08
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 0.434913
+variance of residuals (reduced chisquare) = WSSR/ndf   : 0.189149
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 360.931          +/- 6.055        (1.678%)
+b               = 73.6316          +/- 0.3884       (0.5275%)
+c               = 102.769          +/- 0.3096       (0.3013%)
+
+correlation matrix of the fit parameters:
+                a      b      c      
+a               1.000 
+b               0.728  1.000 
+c               0.908  0.391  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:18:26 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**1.5/(a**1.5+x**1.5) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b            
+   0 1.3051539025e+03   0.00e+00  3.08e+01    3.609310e+02   7.363157e+01
+   4 4.0246489983e+01  -3.44e-03  3.08e-03    3.069310e+02   7.272153e+01
+
+After 4 iterations the fit converged.
+final sum of squares of residuals : 40.2465
+rel. change during last iteration : -3.4374e-08
+
+degrees of freedom    (FIT_NDF)                        : 99
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 0.637597
+variance of residuals (reduced chisquare) = WSSR/ndf   : 0.40653
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 306.931          +/- 2.796        (0.911%)
+b               = 72.7215          +/- 0.4121       (0.5667%)
+
+correlation matrix of the fit parameters:
+                a      b      
+a               1.000 
+b               0.958  1.000 
+
+
+*******************************************************************************
+Tue Mar 19 11:18:56 2024
+
+
+FIT:    data read from 'X1000nM_cAMPCaN_AKAP79_1_uM_cAMP.txt'
+        format = z
+        x range restricted to [100.000 : 600.000]
+        #datapoints = 101
+        residuals are weighted equally (unit weight)
+
+function used for fitting: f(x)
+	f(x) = b*x**m/(a**m+x**m) + c
+fitted parameters initialized with current variable values
+
+iter      chisq       delta/lim  lambda   a             b             m            
+   0 1.3030093471e+03   0.00e+00  2.44e+01    3.069310e+02   7.272153e+01   1.000000e+00
+   4 1.9554821029e+01  -1.63e-01  2.44e-03    3.915299e+02   8.507407e+01   1.286962e+00
+
+After 4 iterations the fit converged.
+final sum of squares of residuals : 19.5548
+rel. change during last iteration : -1.63398e-06
+
+degrees of freedom    (FIT_NDF)                        : 98
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 0.446698
+variance of residuals (reduced chisquare) = WSSR/ndf   : 0.199539
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a               = 391.53           +/- 12.88        (3.289%)
+b               = 85.0741          +/- 1.722        (2.024%)
+m               = 1.28696          +/- 0.02085      (1.62%)
+
+correlation matrix of the fit parameters:
+                a      b      m      
+a               1.000 
+b               0.998  1.000 
+m              -0.966 -0.964  1.000 

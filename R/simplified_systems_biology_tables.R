@@ -1,6 +1,3 @@
-## Here we define functions that are meant to replace SBtab, by making
-## it as simple as possible, with no need to remember anything.
-
 #' Standard Error Matrix from an errors object
 #'
 #' If a matrix has an `errors` attribute, it is usually a vector.
@@ -33,7 +30,7 @@ standard_error_matrix <- function(M){
 	return(E)
 }
 
-#' model_from_tsv loads the content from a series of tsv files
+#' Loads the content from a series of TSV files
 #'
 #' The argument can be either a series of tsv file-names, or a
 #' directory with tsv files. If it is a directory, all tsv files
@@ -46,7 +43,7 @@ model_from_tsv <- function(src="."){
 	stopifnot(is.character(src))
 	if (length(src)==1 && dir.exists(src)){
 		modelName <- basename(normalizePath(src))
-		src <- dir(src,pattern="tsv$")
+		src <- dir(src,pattern="tsv$",full.names=TRUE)
 	} else {
 		modelName <- basename(dirname(normalizePath(src[1])))
 	}
@@ -57,14 +54,19 @@ model_from_tsv <- function(src="."){
 	m <- lapply(src,read.delim,row.names=1)
 	comment(m) <- modelName
 	names(m) <- names(src)
+	class(m) <- c("sbmodel","list")
 	return(m)
 }
 
-#' Get j-th column with names
+#' Retrieves one column, preserving names
 #'
 #' When indexing a matrix or data.frame, rownames are lost. This function will
-#' return a column of a matrix, as a vector (dropping rank so to
-#' speak), but the vector will retain the rownames of the matrix
+#' return a column of a matrix or data.frame, as a vector (dropping rank so to
+#' speak), but the vector will retain the rownames of the matrix.
+#'
+#' When the desired column `j` is a character vector, it is
+#' interpreted as a list of (rough) synonyms and the first match from
+#' that list is returned.
 #'
 #' @export
 #' @param m a matrix
@@ -74,12 +76,22 @@ model_from_tsv <- function(src="."){
 #' m <- model_from_tsv(uqsa_example("AKAP79"))
 #' u <- column(m$Parameter,"unit")
 column <- function(m,j=1){
-	v <- m[,j]
-	names(v) <- rownames(m)
+	if (is.numeric(j)){
+		i <- head(j,1) # ignore all other values, if j is a vector
+	} else if (is.character(j)) {
+		i <- head(intersect(j,colnames(m)),1)
+	}
+	if (length(i)==1) {
+		v <- m[,i]
+	} else {
+		cli::cli_alert_warning("column: {head(j,1)} does not work as an index.")
+		return(NULL)
+	}
+	if (!is.null(v)) names(v) <- rownames(m)
 	return(v)
 }
 
-#' Find values in a data.frame that is derived from a tsv file or similar
+#' Finds the values in a data.frame
 #'
 #' given a data.frame, this function will look for a column that
 #' contains some kind of value and retrieve it. The returned numeric
@@ -109,7 +121,7 @@ values <- function(df){
 	return(v)
 }
 
-#' Find the uncertainty of values in a data.frame that is derived from a tsv file or similar
+#' Finds the uncertainty of values in a data.frame
 #'
 #' given a data.frame, this function will look for a column that
 #' contains some kind of standard error and retrieve it. The returned
@@ -176,7 +188,7 @@ uncertainty <- function(df){
 	return(NULL)
 }
 
-#' Find a column that contains some kind of mathematic expression in a data.frame
+#' Finds a column that contains some kind of mathematic expression in a data.frame
 #'
 #' Given a data.frame that should contain a column that assigns a math
 #' expression to a name (in row names), this function returns a named
@@ -222,6 +234,7 @@ formulae <- function(df){
 #' This function is quite useful if `x` has a very long name,
 #' e.g. `experiments[[1]]$func`.
 #'
+#' @keywords internal
 #' @param x a numeric value to be modified
 #' @param i row-indices of `x` to be modified
 #' @param j column-indices of `x` to be modified
@@ -242,7 +255,7 @@ formulae <- function(df){
 	return(x)
 }
 
-#' Convert to linear space
+#' Converts values to linear space
 #'
 #' A number given in some logarithmic space can be transformed back to linear space
 #' A call like `base(x) <- 10` means that x was provided in base-10 logarithm form.
@@ -251,6 +264,7 @@ formulae <- function(df){
 #' If `x` was provided in logarithmic space, then it is an exponent to
 #' the given base (value).
 #'
+#' @keywords internal
 #' @param x a numeric vector
 #' @param i a subset of values in x, defaults to all values of x
 #' @param value the base of the logarithm x was provided in
@@ -276,7 +290,7 @@ formulae <- function(df){
 }
 
 
-#' The stoichiometric matrix of a reaction network
+#' Infers the stoichiometric matrix of a reaction network
 #'
 #' Given a model, described in tabular form (`m` is a list of
 #' data-frames). The stoichiometric matrix is the linear map between
@@ -307,17 +321,20 @@ stoichiometric_matrix <- function(m,compound.names=rownames(m$Compound)) {
 	reactants <- stoichiometry(lapply(strsplit(m$Reaction$reactants,"+",fixed=TRUE),trimws))
 	products <- stoichiometry(lapply(strsplit(m$Reaction$products,"+",fixed=TRUE),trimws))
 	for (j in seq_along(reactants)){
-		r <- reactants[[j]] %with% compound.names
-		p <- products[[j]] %with% compound.names
-		if (!is.null(r)) modify(nu,names(r),j) <- -r
-		if (!is.null(p)) modify(nu,names(p),j) <- p
+		nu[compound.names,j]=tapply(
+			c(-1.0*reactants[[j]],products[[j]]),
+			factor(
+				c(names(reactants[[j]]),names(products[[j]])),
+				levels=compound.names),
+			sum,default=0
+		)
 	}
 	attr(nu,"reactants") <- reactants
 	attr(nu,"products") <- products
 	return(nu)
 }
 
-#' Fetch an Attribute
+#' Fetches an Attribute, with checks
 #'
 #' This function differs from `rlang::%@%` in that it stops if the
 #' attribute doesn't exist.
@@ -331,6 +348,7 @@ stoichiometric_matrix <- function(m,compound.names=rownames(m$Compound)) {
 #' thus their attributes do not matter. Non-NULL objects that should
 #' have an attribute, but don't are considered erroneous.
 #'
+#' @keywords internal
 #' @param x an R object (variable with attributes)
 #' @param a the name of an attribute
 #' @return the value of the attribute: `attr(x,a)`
@@ -353,6 +371,19 @@ stoichiometric_matrix <- function(m,compound.names=rownames(m$Compound)) {
 	}
 }
 
+scale_from_table <- function(x){
+	if (is.data.frame(x)){
+		j <- pmatch("scale",tolower(colnames(x)))
+		if (is.finite(j))
+			return(column(x,colnames(x)[j]))
+		else
+			return(rep("linear",NROW(x)))
+	} else if (!is.null(attr(x,"scale"))){
+		return(attr(x,"scale"))
+	}
+	return(NA)
+}
+
 #' Interprets a character vector as names of logarithms
 #'
 #' The values in `x` are possibly given in a logarithmic space. The
@@ -361,92 +392,74 @@ stoichiometric_matrix <- function(m,compound.names=rownames(m$Compound)) {
 #' transformations. Similarly, providing no scale at all causes no
 #' transformations.
 #'
-#' The words in `str_scale` name a logarithm, e.g. "log10". Currently understood scales:
+#' The words in `scale` name a logarithm, e.g. "log10". Currently understood scales:
 #' - log10
 #' - log2, ld
 #' - ln, log
 #'
+#' If `scale` is a number, it is understood as the base of the logarithm, e.g.: 10 means decadig logarithm.
+#' When it is NULL, and x is a data.frame, then this function will look for a column named "scale".
+#'
+#' A scale of 1 or below, NA, or any other illegal value will be
+#' interpreted as the input already be in linear scale and cause no
+#' effect.
+#'
 #' @param x values
-#' @param str_scale character vector
+#' @param scale character vector
 #' @return a copy of `x`,  transformed into linear space
 #' @export
 #' @examples
 #' x <- c(1,2,3,1,1,1)
 #' attr(x,"scale") <- c("log10","log2","log","ln","ld","log5")
 #' print(linear_scale(x))
-linear_scale <- function(x,str_scale=attr(x,"scale")){
-	if (is.character(str_scale)){
-		# general case: logXX
-		l <- grepl("^log[0-9]+$",str_scale)
-		base(x,l) <- as.numeric(sub("^log([0-9]+)$","\\1",str_scale[l]))
-		# some special cases:
-		base(x,grepl("^log$|^ln$",str_scale)) <- exp(1)
-		base(x,grepl("^ld$",str_scale)) <- 2
+linear_scale <- function(x,scale=attr(x,"scale")){
+	if (is.data.frame(x)){
+		v <- values(x)
+		if (is.null(scale)) scale <- scale_from_table(x)
+	} else if (is.numeric(x)) {
+		v <- x
+	} else {
+		v <- as.numeric(x)
 	}
-	return(x)
+	if (is.character(scale)){
+		# general case: logXX
+		l <- grepl("^log[0-9]+$",scale)
+		base(v,l) <- as.numeric(sub("^log([0-9]+)$","\\1",scale[l]))
+		# some special cases:
+		base(v,grepl("^log$|^ln$",scale)) <- exp(1)
+		base(v,grepl("^ld$",scale)) <- 2
+	} else if (is.numeric(scale) && all(scale>1.0)){
+		base(v) <- scale
+	}
+	return(v)
 }
 
 `%&%` <- function(a,b) {
 	return(paste0(a,b))
 }
 
-#' Add a Reaction to an ODE
-#'
-#' This function operates on an ODE vector field. It makes it possible
-#' to construct the right hand side one reaction at a time:
-#' `reaction(vf,r,p) <- flux` will add a flux term to the ODE's right
-#' hand side (vector field), adding the given `flux` (reaction
-#' kinetic) in the right places, informed by the reactants and
-#' products.
-#'
-#' The reactants, e.g.: `c(A=2,B=1)` name which state variables are affected by the flux (negatively, for reactants)
-#' The products, e.g.: `c(C=1)` name which state variables are affected positively by the flux.
-#' @param vf a named character vector of the right length (number of state variables)
-#' @param r a named vector of stoichiometric coefficients for the reactants
-#' @param p a named vector of stoichiometric coefficients for the products
-#' @param value a reaction rate (string)
-#' @return updated vf
-#' @noRd
-#' @examples
-#' Reaction <- "A + B <=> C"
-#' r <- c(A=1,B=1)
-#' p <- c(C=1)
-#' vf <- c(A="",B="",C="") # empty
-#' reaction(vf,r,p) <- "A*B-C"
-#' print(vf)
-`reaction<-` <- function(vf,r,p,value){
-	stopifnot(vf %has% "names")
-	if (value %has% "names") {
-		f <- names(value)
+react <- function(r,p,flux,iv){
+	if (flux %has% "names") {
+		f <- names(flux)
 	} else {
-		f <- value
+		f <- flux
 	}
-	if (!is.null(r) && r %has% "names"){
-		l <- names(vf) %in% names(r)
-		k <- names(r) %in% names(vf)
-		if (all(r==1)) F <- f
-		if (all(r==1)){
-			vf[l] <- sprintf("%s-%s",vf[l],f)
-		} else {
-			vf[l] <- sprintf("%s-%i*%s",vf[l],r[k],f)
-		}
-	}
-	if (!is.null(p) && p %has% "names"){
-		l <- names(vf) %in% names(p)
-		k <- names(p) %in% names(vf)
-		if (all(p==1)){
-			vf[l] <- sprintf("%s+%s",vf[l],f)
-		} else {
-			vf[l] <- sprintf("%s+%i*%s",vf[l],p[k],f)
-		}
-	}
+	stopifnot(length(r)==length(p))
+	R <- c(
+		mapply(\(n,f) ifelse(n==1,paste0('-',f),sprintf("%+i*%s",n,f)),r,f),
+		mapply(\(n,f) ifelse(n==1,paste0('+',f),sprintf("%+i*%s",n,f)),p,f)
+	)
+	vf <- tapply(unlist(R),factor(unlist(lapply(R,names)),levels=names(iv)),paste0,collapse=" ",default="0")
 	return(vf)
 }
 
-#' Reduce the size of the system
+
+#' Reduces the size of the system
 #'
 #' Given a stoichiometric matrix, this function performs model
 #' reduction via linear algebra operations, with [pracma::null].
+#'
+#' @keywords internal
 #' @param nu stoichiometric matrix
 #' @param iv initial values
 #' @param verbose if `TRUE`, this function will print the conservation laws on screen
@@ -566,7 +579,7 @@ update_values <- function(v,d,as_type="numeric"){
 	return(ret)
 }
 
-#' Fill a matrix with values from a smaller matrix
+#' Fills a matrix with values from a smaller matrix
 #'
 #' Given two matrices `M` and `m` we consider `M` to be the full size
 #' of the matrix and `m` the sparse representation. But, the sparsity only
@@ -702,7 +715,7 @@ dose_response_experiments <- function(m,E,iv,input,out=rownames(m$Output), verbo
 	return(TS)
 }
 
-#' Extract Measured Data and Simulation Experiment Instructions
+#' Extracts measured data and simulation experiment instructions
 #'
 #' This function accepts the model obtained via `model_fromt_tsv` or a
 #' similar function. It finds the data tables for this model (if any
@@ -732,7 +745,7 @@ dose_response_experiments <- function(m,E,iv,input,out=rownames(m$Output), verbo
 #'     or similar.
 #' @param o the ode derived from `m`, only necessary if the
 #'     experiments need to take conservation laws into account
-#' @param verbose logical, whether to preint diagnostic messages about the experiments
+#' @param verbose logical, whether to print diagnostic messages about the experiments
 #' @return a list of simulation instructions
 #' @export
 #' @examples
@@ -793,12 +806,13 @@ experiments <- function(m,o=NULL,verbose=getOption("uqsa.verbose", interactive()
 	return(D)
 }
 
-#' Subset experiments with preserved class
+#' Subsets experiments with preserved class
 #'
 #' The normal list subset operation would drop the class from the
 #' experiment object (which is fine in theory). With this override,
 #' the class is preserved.
 #'
+#' @keywords internal
 #' @param x an object with class "experiment"
 #' @param i an index-set
 #' @param ... passed on the list-\[ function

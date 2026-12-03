@@ -1,4 +1,4 @@
-#' Get units from a data.frame column
+#' Finds units column in a data.frame and returns the values
 #'
 #' Given a data.frame this function retrieves the strings in the unit
 #' column named: unit, Unit, units (partial matching disregarding
@@ -6,6 +6,7 @@
 #'
 #' The returned value uses the row names of the data.frame as names of
 #' the character vector of units.
+#' @keywords internal
 #' @param df a data.frame
 #' @param default default value if no unit column exists
 #' @return a character vector of units with names
@@ -26,12 +27,15 @@ units_from_table <- function(df,default="1"){
 	return(u)
 }
 
-#' This function calculates the conversion from moles to particle counts
+#' Calculates the conversion from moles to particle counts
 #'
 #' Given some molar quantity with a unit (character vector), this function
 #' calculates a conversion factor based on the SI prefixes used, as
 #' well as what the exponent of LV (Avogadro's constant * Volume)
 #' applies in this case. This is an internal function.
+#'
+#' It resolves all SI prefixes and returns something in moles and
+#' litres (with the origianal powers of mol and litre).
 #'
 #' @noRd
 #' @param unit character vector, will be parsed for SI prefixes and to
@@ -44,20 +48,54 @@ moleCountConversion <- function(unit) {
 	u <- lapply(unit,unit.from.string)
 	f <- sapply(u,\(x) with(x,10^sum(scale*exponent)))
 	l <- sapply(u,\(x) with(x,sum(exponent*(kind=='mole'))))
-	new_unit <- sapply(
+	new_unit <- sapply( # after conversion
 		u,
 		function(x) {
 			x$scale<-0
-			l <- na.omit(pmatch(c("dimensionless","mole"),x$kind))
-			if (length(l) > 0 && all(is.finite(l))) x <- x[-l,]
-			return(unit_as_character(x))
+			## delete all moles from the transformed unit (will be removed by LV)
+			m <- na.omit(pmatch(c("mole"),x$kind))
+			if (any(m)) x <- x[-m,]
+			## delete all litres from the transformed unit (will be removed by LV)
+			v <- na.omit(pmatch(c("litre"),x$kind))
+			if (any(v)) x <- x[-v,]
+			## delete extra dimensionless factors like "dimensionless litre^-1"
+			d <- na.omit(pmatch(c("dimensionless"),x$kind))
+			if (NROW(x)>sum(d) && all(is.finite(d)) && any(d)) x <- x[-d,]
+			if (NROW(x)==0) return("dimensionless")       # all units were removed by conversion
+			else return(unit_as_character(x)) # some units remained
 		}
 	)
-	return(data.frame(lvpower=l, factor=f, effectively=new_unit, row.names=names(unit)))
+	return(data.frame(lvpower=l, factor=f, effectively=new_unit, originally=unit, row.names=names(unit)))
 }
 
+#' Converts units from concentration based to molecule counts
+#'
+#' This function converts the units of a value by using all available
+#' SI prefixes found, and converting all molarities to molecule counts
+#' (LV contains the modelled volume).
+#'
+#' LV is Avogadro's constant L multiplied with the modelled system
+#' volume V, the volume is usually microscopic, while Avogadro's
+#' constant is large. The product should be a more moderate number,
+#' being the product of the two.
+#'
+#' @param x numeric vector to convert
+#' @param LV Avogadro's number and system volume in litres (product)
+#' @return numeric vector in new units (without moles and litres)
+#' @export
+#' @examples
+#' x <- 12
+#' attr(x,"unit") <- "nM"
+#' y <- convert_units(x)
+#' print(y)
+convert_units <- function(x,LV=6.02214076e+8){
+	mcc <- moleCountConversion(attr(x,"unit"))
+	v <- mcc$factor * LV^mcc$lvpower * x
+	attr(v,"unit") <- mcc$effectively # new unit, after conversion
+	return(v)
+}
 
-#' find unit category
+#' Finds unit category
 #'
 #' This function reads a unit, without SI prefix, and returns a string
 #' from a smaller subset of unit kinds, similar to what is defined in
@@ -151,6 +189,7 @@ unit.scale <- function(prefix){
 #' creates a name from a unit, converting math/symbols to text. The
 #' returned value should work as an SBML unit id.
 #'
+#' @keywords internal
 #' @export
 #' @param unit.str the original string representation of that unit
 #' @return unit.id string
@@ -191,6 +230,7 @@ unit.id <- function(unit.str){
 #'
 #' In this context, a simple unit is just a prefix, a unit kind, and an exponent, e.g. `cm^2`
 #' A not-simple unit is: `m/s`, `kg*m/s^2`, `kg*h`
+#' @noRd
 #' @param u a unit with no fractions or products
 #' @return a data.frame with the unit's properties
 simple.unit <- function(u=NULL){
@@ -200,7 +240,7 @@ simple.unit <- function(u=NULL){
 	u.s <- 0
 	u.k <- "dimensionless"
 	## an empty unit means that the value is dimensionless (the unit is '1')
-	if (!nzchar(u)) return(data.frame(scale=u.s,multiplier=u.m,exponent=u.x,kind=u.k))
+	if (nchar(u)==0) return(data.frame(scale=u.s,multiplier=u.m,exponent=u.x,kind=u.k))
 	## um, actually, kg is an SI unit "kind", but doesn't take other prefixes
 	prefix.pattern <- "(G|giga|M|mega|k|kilo|h|hecto|c|centi|m|milli|u|\u00B5|\u03BC|micro|n|nano|p|pico|f|femto)?"
 	unit.name.pattern <- "(l|L|liter|litre|g|gram|mole?|h|hour|s|second|m|meter|metre|K|kelvin|cd|candela|A|ampere|M|molarity|N|[Nn]ewton)"
@@ -237,7 +277,7 @@ trimmed_split <- function(a,b,fixed=TRUE,...){
 	return(s[l])
 }
 
-#' Unit Interpreter
+#' Interprets a unit string
 #'
 #' This function will try its best to interpret strings like
 #' "liter/(nmol ms)"
@@ -256,6 +296,11 @@ trimmed_split <- function(a,b,fixed=TRUE,...){
 #' slash,parentheses do nothing everything after a slash is the
 #' denominator, so: l/mol s is the same as (l)/(mol s) Remark: not all
 #' units are understood.
+#'
+#' SBML units have a multiplier field to accomodate units that
+#' represent things like inches "2.54 cm", where 2.54 is a
+#' multiplier. This function does not process multipliers (yet).
+#'
 #' @param unit.str a string that contains a human readable unit
 #' @return data.frame with an interpretation of the unit (multiplier
 #'     is unused here, but may be used later to deal with units such
@@ -266,24 +311,25 @@ trimmed_split <- function(a,b,fixed=TRUE,...){
 #' print(unit.from.string("micromolarity"))
 #' print(unit.from.string("µM"))
 unit.from.string <- function(unit.str){
-	if (!is.character(unit.str)){
-		stop("unit.str has to be a charcter vector of length 1.")
-	}
-	stopifnot(length(unit.str)==1)
-	unit <- NULL
-	a <- gsub("[()]","",unit.str)
-	a <- gsub("molarity","mol l^-1",a);
-	if (grepl("/",unit.str)){
-		a <- trimmed_split(a,"/")
-	}
-	n <- length(a)
-	stopifnot(n==1 || n==2)
-	for (j in 1:n){
-		b <- trimmed_split(a[j],"[* ]",fixed=FALSE)
-		for (u in b){
-			su <- simple.unit(u)
-			if (j>1) su$exponent <- -su$exponent
-			unit <- rbind(unit,su)
+	unit.str <- head(as.character(unit.str),1)
+	if (is.na(unit.str) || nchar(unit.str)==0) {
+		unit <- simple.unit("1")
+	} else {
+		unit <- NULL
+		a <- gsub("[()]","",unit.str)
+		a <- gsub("molarity","mol l^-1",a);
+		if (grepl("/",unit.str)){
+			a <- trimmed_split(a,"/")
+		}
+		n <- length(a)
+		stopifnot(n==1 || n==2)
+		for (j in 1:n){
+			b <- trimmed_split(a[j],"[* ]",fixed=FALSE)
+			for (u in b){
+				su <- simple.unit(u)
+				if (j>1) su$exponent <- -su$exponent
+				unit <- rbind(unit,su)
+			}
 		}
 	}
 	comment(unit) <- unit.str
@@ -292,19 +338,20 @@ unit.from.string <- function(unit.str){
 	return(unit)
 }
 
-#' converts a unit data.frame into a printable string
+#' Converts a unit data.frame into a printable string
 #'
 #' This is a crude function to make a printable representation of a
 #' unit data.frame, with very explicit parentheses and exponents.
 #'
-#' @export
+#' @keywords internal
+#' @noRd
 #' @param unit a data.frame created by unit.from.string()
 #' @return a string representation of that data.frame purely for printing
 #' @examples
 #' u <- unit.from.string("s^-1")
-#' str <- unit_as_character(u)
+#' str <- unit_verbose(u)
 #' print(str)
-unit_as_character <- function(unit){
+unit_verbose <- function(unit){
 	if (any(unit$multiplier!=1.0)){
 		return(
 			paste(
@@ -344,62 +391,65 @@ unit_as_character <- function(unit){
 	}
 }
 
-#' %as% is a binary operator on strings with units in them
+#' A binary operator on strings with units in them
 #'
 #' The function calls the units utility and converts the string on the
 #' left into the unit on the right, e.g.: "cm" %as% "inches", both
 #' units can contain numbers. Any input that is accepted by the units
 #' utility is acceptable, as long as it makes sense with the command
-#' line arguments: `units --strict --compact -1 "$originalUnit" "$targetUnit"`
+#' line arguments: `units -t "$originalUnit" "$targetUnit"`
 #'
+#' FreeBSD and MacOS have a buggy `units` command: it fails to signal
+#' failure, so this function does some additional checks to make sure
+#' that the conversion worked.
+#'
+#' @keywords internal
 #' @export
 #' @param txtUnit a string with numeric values, including units,
-#'     e.g. "3 cm", can be a character vector
+#'     e.g. "3 cm"
 #' @param target string, target unit, e.g. "m", must be scalar
 #' @return a numeric value y: val*originalUnit = y*targetUnit, the
 #'     target unit is attached to the returned value, as a comment.
 #' @examples
-#'   ## needs `unit` utility (a system utility)
-#'   which_units <- Sys.which("units")
-#'   if (nzchar(which_units)){
-#'     ver <- sub(
-#'         '^[^0-9]*([0-9.]+)$',"\\1",
-#'         head(system2(which_units, args = "--version", stdout = TRUE, stderr = FALSE),1)
-#'     )
-#'     if (grepl("^ *[0-9.]+ *$",ver) && package_version(ver) > package_version("2.0")) {
+#'   ## needs `units` utility (a system utility)
+#'   if (nzchar(Sys.which("units"))){
 #'       y <- "21 cm" %as% "inches"
 #'       print(y)
 #'       y <- "12 nmol/L" %as% "mol/L"
 #'       print(y)
 #'       y <- "12 mol/m^3" %as% "mmol/L"
 #'       print(y)
-#'     }
 #'   }
 `%as%` <- function(txtUnit,target){
 	if (length(target)!=1) warning("There must be exactly one target unit.")
+	if (length(txtUnit)!=1) warning("There must be exactly one unit to convert.")
 	if (nzchar(Sys.which("units"))){
-		f <- as.numeric(
-			sapply(
-				txtUnit,
-				\(u) return(
-					system2(
-						command="units",
-						args=c(
-							paste0("--",c("strict","compact")),
-							"-1",
-							sprintf("'%s'",as.character(u)),
-							sprintf("'%s'",as.character(paste(target,collapse=""))	)
-						),
-						stdout=TRUE
-					)
-				)
-			)
+		f <- system2(
+			command="units",
+			args=c(
+				"-t",
+				sprintf("'%s'",as.character(txtUnit)),
+				sprintf("'%s'",as.character(paste(target,collapse="")))
+			),
+			stdout=TRUE,
+			stderr=TRUE
 		)
-		attr(f,"unit") <- target
-		names(f) <- txtUnit
+		## MacOS and FreeBSD have a buggy `units`, which doesn't signal failure
+		FreeBSD.success <- is.character(f) && length(f)==1 && grepl("^[[:blank:]]*[[:digit:][:punct:]]+[eE]?[[:punct:]]?[[:digit:]]*[[:blank:]]*$",f) # a number
+		if (!FreeBSD.success || (f %has% 'status' && attr(f,'status')!=0)) {
+			status <- attr(f,'status')
+			msg <- paste(f,collapse=' ')
+			f <- NA
+			attr(f,"status") <- status
+			attr(f,"stderr") <- msg
+		} else {
+			attr(f,"unit") <- target
+			names(f) <- txtUnit
+		}
 	} else {
 		warning("The 'units' utility must be installed (system program, not R).")
 		f <- NA
+		attr(f,"status") <- "`units` missing"
 	}
 	return(f)
 }

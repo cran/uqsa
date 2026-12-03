@@ -12,7 +12,7 @@
 \item{...}{required by the generic print function.}
 }
 \value{
-called for the side-effect; no value.
+x, invisibly
 }
 \description{
 The unit object is a tagged data frame, with these columns:
@@ -37,3 +37,4 @@ Units are produced by the function \link{unit.from.string}.
 \examples{
 lapply(lapply(c("km/h","s^-2","1/s"),unit.from.string),print)
 }
+\keyword{internal}

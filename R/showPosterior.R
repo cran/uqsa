@@ -1,5 +1,5 @@
 
-#' highCor returns ordered index-pairs of high to low correlation
+#' Orders index-pairs from high to low correlation
 #'
 #' This function uses the correlation matrix C of a sample X, orders
 #' all values from the upper triangle of C (excluding the diagonal)
@@ -9,6 +9,7 @@
 #' When truncated, the result can be used to plot only pairs with high
 #' correlation.
 #'
+#' @keywords internal
 #' @param C the correlation matrix of a sample, no attributes need be
 #'     present other than dim.
 #' @return data.frame with columns i and j, representing the rows and columns of high to low correlation pairs.
@@ -36,7 +37,7 @@ highCor <- function(C){
 	return(data.frame(i=i,j=j))
 }
 
-#' showPosterior makes a pairs plot for a sample
+#' Makes a pairs plot for a sample using density estimation methods
 #'
 #' This function will display the difference between the posterior and
 #' prior by plotting the posterior as shaded density plots and the
@@ -119,7 +120,7 @@ showPosterior <- function(posterior, prior,...){
 }
 
 
-#' plots a sample in parallel coordinates
+#' Plots a sample in parallel coordinates
 #'
 #' This function makes a plot that is quite similar to parallel
 #' coordinates. It includes information about the prior as error-bars,
@@ -143,8 +144,8 @@ showPosterior <- function(posterior, prior,...){
 #' Z <- X %*% A
 #' colnames(Z) <- letters[seq(3)]
 #' pr <- data.frame(median=apply(X,2,median),stdv=apply(X,2,sd))
-#' pcDist(Z,pr)
-pcDist <- function(posterior,prior,color=rgb(0.5,0.5,0.5,0.05),...){
+#' pc_dist(Z,pr)
+pc_dist <- function(posterior,prior,color=rgb(0.5,0.5,0.5,0.05),...){
 	if (is.matrix(prior)){
 		X <- prior
 		prior <- data.frame(median=apply(X,2,median),stdv=apply(X,2,sd))

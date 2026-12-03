@@ -2,7 +2,7 @@
 % Please edit documentation in R/simplified_systems_biology_tables.R
 \name{conservation_law_analysis}
 \alias{conservation_law_analysis}
-\title{Reduce the size of the system}
+\title{Reduces the size of the system}
 \usage{
 conservation_law_analysis(
   nu,
@@ -22,7 +22,7 @@ a list of conservation laws
 }
 \description{
 Given a stoichiometric matrix, this function performs model
-reduction via linear algebra operations, with \link[pracma:nullspace]{pracma::null}.
+reduction via linear algebra operations, with \link[pracma:null]{pracma::null}.
 }
 \examples{
 f <- uqsa_example("AKAR4")
@@ -32,3 +32,4 @@ CL <- conservation_law_analysis(nu,values(m$Compound))
 print(names(CL))
 print(CL[,c('value','Formula')])
 }
+\keyword{internal}

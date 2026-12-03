@@ -2,7 +2,7 @@
 % Please edit documentation in R/print.R
 \name{print.experiments}
 \alias{print.experiments}
-\title{prints the simulation experiments}
+\title{Prints the simulation experiments}
 \usage{
 \method{print}{experiments}(x, ...)
 }
@@ -25,3 +25,4 @@ o <- as_ode(m)
 ex <- experiments(m,o)
 print(ex)
 }
+\keyword{internal}

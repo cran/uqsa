@@ -1,4 +1,4 @@
-#' Interpret a model as an ODE
+#' Interprets a model as an ODE
 #'
 #' This function accepts a list generated from a collection of TSV
 #' files (or a similar format) and interprets the contents as an
@@ -31,7 +31,10 @@
 #' o <- as_ode(m)
 #' print(names(o))
 #' print(o$vf)
-as_ode <- function(m,cla=requireNamespace("pracma")){
+as_ode <- function(m,cla=requireNamespace("pracma",quietly=TRUE)){
+	if (!inherits(m,"sbmodel")) {
+		stop("m has to be a systems biology model (sbmodel)")
+	}
 	iv <- values(m$Compound)
 	pv <- values(m$Parameter)
 	xp <- c(formulae(m$Expression),formulae(m$Reaction))
@@ -40,13 +43,7 @@ as_ode <- function(m,cla=requireNamespace("pracma")){
 	out <- formulae(m$Output)
 	nu <- stoichiometric_matrix(m)
 	flux <- formulae(m$Reaction)
-	vf <- character(NROW(iv))
-	names(vf) <- names(iv)
-	r <- nu %@% 'reactants'
-	p <- nu %@% 'products'
-	for (i in seq_along(flux)){
-		reaction(vf,r[[i]],p[[i]]) <- flux[i]
-	}
+	vf <- react(attr(nu,'reactants'),attr(nu,'products'),flux,iv)
 	xp <- c(formulae(m$Expression),formulae(m$Reaction))
 	if (as.logical(cla)){
 		CL <- conservation_law_analysis(nu,iv)
@@ -92,7 +89,7 @@ as_ode <- function(m,cla=requireNamespace("pracma")){
 	return(ode)
 }
 
-#' Add information about compiled code
+#' Adds information about compiled code
 #'
 #' Adds the path of the shared library (.so file) to the ODE model.
 #'
@@ -114,7 +111,7 @@ as_ode <- function(m,cla=requireNamespace("pracma")){
 	return(o)
 }
 
-#' Add information about the model's C code
+#' Adds information about the model's C code
 #'
 #' Adds the location of the model's C code (a file). The model is
 #' typically a list of named numeric and named character vectors,
@@ -137,7 +134,7 @@ as_ode <- function(m,cla=requireNamespace("pracma")){
 	return(o)
 }
 
-#' Retrieve information about compiled code
+#' Retrieves information about compiled code
 #'
 #' Returns the path of the shared library (.so file).
 #' The model is typically a list of named arrays and matrices.
@@ -157,7 +154,7 @@ so_path <- function(o){
 	return(f)
 }
 
-#' Retrieve information about the model's C code
+#' Retrieves information about the model's C code
 #'
 #' Returns the location of the model's C code (a file).
 #'
@@ -171,7 +168,7 @@ c_path <- function(o){
 	return(f)
 }
 
-#' yacasMath converts math to Ryacas compatible math
+#' Converts math to Ryacas compatible math
 #'
 #' Given a string like `"exp(2*x)"` this function returns a string that
 #' yacas can process: `"Exp(2*x)"`
@@ -197,10 +194,12 @@ yacasMath <- function(v,reverse=FALSE) {
 	return(v)
 }
 
-#' Clear Yacas variables
+#' Clears Yacas variables
 #'
 #' The `reset` operation doesn't work in yacas, so this function wipes
 #' every variable one by one.
+#'
+#' @keywords internal
 #' @return list of variables cleared as a character array
 #' @export
 #' @examples
@@ -225,12 +224,13 @@ clear_yacas_environment <- function() {
 	return(user_vars)
 }
 
-#' Jacobian of string-math
+#' Calculates the Jacobian of string-math
 #'
 #' Given a named character array of math expressions and a vector of
 #' independent variables, this function calculates the Jacobian matrix
 #' of the math expressions with respect to the variables.
 #'
+#' @keywords internal
 #' @param f a character vector of length n
 #' @param x a character vector of length m
 #' @return a character matrix (n×m) with derivatives `df[i]/dx[j]`
@@ -251,7 +251,7 @@ yJacobian <- function(f,x){
 	return(yacasMath(J,reverse=TRUE))
 }
 
-#' replace_powers does string manipulation
+#' Interprets caret notation of arithmetic powers for C
 #'
 #' This function takes a string argument with human readable math
 #' (e.g. R code), and replaces the power operator `z^n` with
@@ -273,6 +273,7 @@ yJacobian <- function(f,x){
 #' print(replace_powers(c("2^3.1","10^-6","x^2","(1+(1+x))^(n-0.5)")))
 replace_powers <- function(v){
 	w<-.Call("replace_pow",as.character(v))
+	names(w) <- names(v)
 	return(w)
 }
 
@@ -289,7 +290,7 @@ ch <- \(d) {
 
 cOffset <- \(d) {seq(0,NROW(d)-1)}
 
-#' Write C Function
+#' Writes a C function
 #'
 #' This function writes a C function according to a typical template.
 #'
@@ -407,7 +408,7 @@ eventCode <-function(odeModel){
 	return(evsw)
 }
 
-#' Write C code
+#' Writes C code
 #'
 #' This function expects a list of character vectors, as returned by
 #' `as_ode()`. This list describes an ODE model (initial values,
@@ -478,7 +479,6 @@ generateCode <- function(odeModel){
 	# Output-Function Parameter Jacobian
 	fJp <- replace_powers(t(yJacobian(odeModel$func,names(odeModel$par))))
 	attr(fJp,"stride") <- length(odeModel$par)
-
 	C <- c(C,"",
 		writeComment("ODE vector field: y' = f(t,y;p)"),
 		writeCFunction(modelName,"vf",
@@ -570,7 +570,7 @@ writeRFunction <- function(prefix,fName,ret,value,arguments=c('t','state','param
 	)
 }
 
-#' Write R code
+#' Writes R code
 #'
 #' This function expects a list of character vectors, as returned by
 #' `as_ode`. This list describes an ODE model

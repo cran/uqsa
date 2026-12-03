@@ -2,18 +2,20 @@
 % Please edit documentation in R/mcmc.R
 \name{high_level_smmala}
 \alias{high_level_smmala}
-\title{High Level SMMALA function}
+\title{Determines a likely SMMALA setup based on the information in the model}
 \usage{
 high_level_smmala(
   m,
   o = as_ode(m, cla = TRUE),
   ex = experiments(m, o),
   x = values(m$Parameter),
+  comm = 0,
+  beta = 1,
   verbose = getOption("uqsa.verbose", interactive())
 )
 }
 \arguments{
-\item{m}{the model's TSV representation read via \code{model_from_tsv}}
+\item{m}{the model's TSV representation read via \link{model_from_tsv}}
 
 \item{o}{(optional) ode representation of \code{m}}
 
@@ -21,6 +23,10 @@ high_level_smmala(
 
 \item{x}{initial point of the Markov chain, pre in initialized to
 have the right attributes.}
+
+\item{comm}{(optional) a pbdMPI comm parameter, with rank and size attribute}
+
+\item{beta}{inverse temperatur parameter for parallel tempering (scales the log-likelihood)}
 
 \item{verbose}{prints extra messages when TRUE}
 }
@@ -32,7 +38,7 @@ with a pre-initialized starting point.
 }
 \description{
 This function uses default assumption everywhere and returns a
-function that will sample from the given model. This function will
+function that will sample from the given model \code{m}. This function will
 generate code, compile the code, create an ODE solver for it, infer
 the sampling space from the scale of the parameters, create all
 necessary functions to move in parameter space (gradients of
@@ -40,19 +46,19 @@ likelihood and prior), as well as Fisher Information functions.
 }
 \examples{
   m <- model_from_tsv(uqsa_example("AKAP79"))
-  rwm <- high_level_smmala(m) # "random walk", metropolis algorithm
-  p <- rwm \%@\% "init"          # a valid starting point
+  smmala <- high_level_smmala(m) # "random walk", metropolis algorithm
+  p <- smmala \%@\% "init"         # a valid starting point
   N <- 100
   if (interactive()){
-    smallSample <- rwm(rwm \%@\% "init",N,1e-4)
+    smallSample <- smmala(p,N,1e-4)
     plot(
-      smallSample \%@\% "logLikelihood",
+      attr(smallSample,"logLikelihood"),
       type='l',
       main=sprintf("\%i iterations",N),
       xlab="iterations",
       ylab="log-likelihood"
     )
   } else {
-    smallSample <- rwm(rwm \%@\% "init",1,1e-4)
+    smallSample <- smmala(p,1,1e-4)
   }
 }

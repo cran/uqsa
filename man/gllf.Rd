@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmc.R
 \name{gllf}
 \alias{gllf}
-\title{Default gradient-log-likelihood Function}
+\title{Default gradient-log-likelihood function}
 \usage{
 gllf(parMapJac = function(x) diag(1, length(x), length(x)))
 }
@@ -54,3 +54,4 @@ trivialJac <- \(x) diag(1,length(x),length(x)) # the default
 gll <- gllf(parMapJac=trivialJac)
 print(gll(p))
 }
+\keyword{internal}

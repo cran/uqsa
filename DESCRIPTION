@@ -1,7 +1,7 @@
 Package: uqsa
 Type: Package
 Title: Uncertainty Quantification and Global Sensitivity Analysis
-Version: 0.8.1
+Version: 0.8.5
 Authors@R: c(
     person("Alexandra","Jauhiainen",email="Alexandra.Jauhiainen@astrazeneca.com",role=c("aut")),
     person("Olivia","Eriksson",email="olivia@kth.se",role=c("aut","ctb","cph")),
@@ -21,13 +21,12 @@ Config/testthat/edition: 3
 VignetteBuilder: knitr
 URL: https://icpm-kth.github.io/uqsa/
 Config/roxygen2/version: 8.1.0
-RoxygenNote: 7.3.3
 NeedsCompilation: yes
-Packaged: 2026-10-02 13:14:59 UTC; andreikr
+Packaged: 2026-12-02 13:32:08 UTC; andrei
 Author: Alexandra Jauhiainen [aut],
   Olivia Eriksson [aut, ctb, cph],
   Federica Milinanni [aut],
   Andrei Kramer [cre]
 Maintainer: Andrei Kramer <andreikr@kth.se>
 Repository: CRAN
-Date/Publication: 2026-10-02 13:40:02 UTC
+Date/Publication: 2026-12-03 09:30:02 UTC

@@ -2,7 +2,7 @@
 % Please edit documentation in R/simplified_systems_biology_tables.R
 \name{experiments}
 \alias{experiments}
-\title{Extract Measured Data and Simulation Experiment Instructions}
+\title{Extracts measured data and simulation experiment instructions}
 \usage{
 experiments(m, o = NULL, verbose = getOption("uqsa.verbose", interactive()))
 }
@@ -13,7 +13,7 @@ or similar.}
 \item{o}{the ode derived from \code{m}, only necessary if the
 experiments need to take conservation laws into account}
 
-\item{verbose}{logical, whether to preint diagnostic messages about the experiments}
+\item{verbose}{logical, whether to print diagnostic messages about the experiments}
 }
 \value{
 a list of simulation instructions
